@@ -1,0 +1,71 @@
+package com.amms.module.reservation.controller;
+
+import com.amms.common.result.R;
+import com.amms.module.reservation.entity.Reservation;
+import com.amms.module.reservation.service.ReservationService;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+
+@RestController
+@RequestMapping("/api/reservations")
+@RequiredArgsConstructor
+public class ReservationController {
+
+    private final ReservationService reservationService;
+
+    @GetMapping
+    public R<IPage<Reservation>> getPage(
+            @RequestParam(defaultValue = "1") Integer page,
+            @RequestParam(defaultValue = "10") Integer size,
+            @RequestParam(required = false) String status) {
+        IPage<Reservation> result = reservationService.getPage(page, size, status);
+        return R.ok(result);
+    }
+
+    @GetMapping("/{id}")
+    public R<Reservation> getById(@PathVariable Long id) {
+        Reservation reservation = reservationService.getById(id);
+        return R.ok(reservation);
+    }
+
+    @PostMapping
+    public R<Void> create(@RequestBody Reservation reservation) {
+        reservationService.create(reservation);
+        return R.ok();
+    }
+
+    @PutMapping("/{id}/approve")
+    public R<Void> approve(@PathVariable Long id) {
+        reservationService.approve(id);
+        return R.ok();
+    }
+
+    @PutMapping("/{id}/reject")
+    public R<Void> reject(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        String reason = body.get("reason");
+        reservationService.reject(id, reason);
+        return R.ok();
+    }
+
+    @PutMapping("/{id}/complete")
+    public R<Void> complete(@PathVariable Long id) {
+        reservationService.complete(id);
+        return R.ok();
+    }
+
+    @GetMapping("/board")
+    public R<List<Reservation>> getBoard(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
+        if (date == null) {
+            date = LocalDate.now();
+        }
+        List<Reservation> result = reservationService.getBoard(date);
+        return R.ok(result);
+    }
+}

@@ -1,0 +1,32 @@
+# ===== 后端 =====
+amms-backend/target/
+amms-backend/*.iml
+amms-backend/.mvn/
+amms-backend/mvnw
+amms-backend/mvnw.cmd
+
+# ===== 前端 =====
+amms-frontend/node_modules/
+amms-frontend/dist/
+amms-frontend/.vite/
+
+# ===== IDE =====
+.idea/
+*.iml
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+
+# ===== OS =====
+.DS_Store
+Thumbs.db
+
+# ===== 日志 =====
+*.log
+logs/
+
+# ===== 环境变量 =====
+.env
+.env.local

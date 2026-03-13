@@ -1,0 +1,83 @@
+package com.amms.module.maintenance.service.impl;
+
+import com.amms.common.exception.BizException;
+import com.amms.module.maintenance.entity.MaintenanceAlert;
+import com.amms.module.maintenance.entity.RepairRecord;
+import com.amms.module.maintenance.mapper.MaintenanceAlertMapper;
+import com.amms.module.maintenance.mapper.RepairRecordMapper;
+import com.amms.module.maintenance.service.MaintenanceAlertService;
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.Map;
+
+@Service
+@RequiredArgsConstructor
+public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
+
+    private final MaintenanceAlertMapper maintenanceAlertMapper;
+    private final RepairRecordMapper repairRecordMapper;
+
+    @Override
+    public IPage<MaintenanceAlert> getPage(Integer page, Integer size, String status) {
+        Page<MaintenanceAlert> pageObj = new Page<>(page, size);
+        LambdaQueryWrapper<MaintenanceAlert> wrapper = new LambdaQueryWrapper<MaintenanceAlert>()
+                .eq(StringUtils.hasText(status), MaintenanceAlert::getStatus, status)
+                .orderByAsc(MaintenanceAlert::getStatus)
+                .orderByDesc(MaintenanceAlert::getCreateTime);
+        return maintenanceAlertMapper.selectPage(pageObj, wrapper);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void handle(Long id, Map<String, Object> params) {
+        MaintenanceAlert alert = maintenanceAlertMapper.selectById(id);
+        if (alert == null) {
+            throw new BizException("预警不存在");
+        }
+        if ("HANDLED".equals(alert.getStatus())) {
+            throw new BizException("该预警已处理");
+        }
+
+        // 更新预警状态
+        MaintenanceAlert update = new MaintenanceAlert();
+        update.setId(id);
+        update.setStatus("HANDLED");
+        update.setHandleTime(LocalDateTime.now());
+        if (params.containsKey("remark")) {
+            update.setRemark((String) params.get("remark"));
+        }
+        maintenanceAlertMapper.updateById(update);
+
+        // 如果同时需要创建维修记录
+        if (params.containsKey("createRepair") && Boolean.TRUE.equals(params.get("createRepair"))) {
+            RepairRecord repairRecord = new RepairRecord();
+            repairRecord.setMachineId(alert.getMachineId());
+            repairRecord.setAlertId(alert.getId());
+            repairRecord.setRepairTime(LocalDateTime.now());
+            if (params.containsKey("repairContent")) {
+                repairRecord.setRepairContent((String) params.get("repairContent"));
+            }
+            if (params.containsKey("repairCost")) {
+                Object cost = params.get("repairCost");
+                if (cost instanceof Number) {
+                    repairRecord.setRepairCost(new BigDecimal(cost.toString()));
+                }
+            }
+            if (params.containsKey("repairer")) {
+                repairRecord.setRepairer((String) params.get("repairer"));
+            }
+            if (params.containsKey("remark")) {
+                repairRecord.setRemark((String) params.get("remark"));
+            }
+            repairRecordMapper.insert(repairRecord);
+        }
+    }
+}

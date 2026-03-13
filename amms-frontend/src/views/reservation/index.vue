@@ -1,0 +1,279 @@
+<template>
+  <div class="page-container">
+    <!-- 搜索栏 -->
+    <el-card class="search-card" shadow="never">
+      <el-form inline>
+        <el-form-item label="状态">
+          <el-select v-model="query.status" placeholder="全部状态" clearable style="width:140px">
+            <el-option label="待审批" value="PENDING" />
+            <el-option label="已通过" value="APPROVED" />
+            <el-option label="已拒绝" value="REJECTED" />
+            <el-option label="作业中" value="WORKING" />
+            <el-option label="已完成" value="COMPLETED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :icon="Search" @click="loadData">查询</el-button>
+          <el-button @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+      <div>
+        <el-button type="primary" :icon="Plus" @click="openDialog()">新增预约</el-button>
+      </div>
+    </el-card>
+
+    <!-- 表格 -->
+    <el-card shadow="never" style="margin-top:16px">
+      <el-table :data="tableData" v-loading="loading" stripe>
+        <el-table-column prop="id" label="ID" width="70" />
+        <el-table-column prop="machineId" label="农机ID" width="80" />
+        <el-table-column prop="workType" label="作业类型" />
+        <el-table-column prop="workLocation" label="作业地点" show-overflow-tooltip />
+        <el-table-column label="开始时间" width="160">
+          <template #default="{ row }">{{ formatDateTime(row.startTime) }}</template>
+        </el-table-column>
+        <el-table-column label="结束时间" width="160">
+          <template #default="{ row }">{{ formatDateTime(row.endTime) }}</template>
+        </el-table-column>
+        <el-table-column label="状态" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getStatusType(row.status)" size="small">
+              {{ getStatusLabel(row.status) }}
+            </el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="220" fixed="right">
+          <template #default="{ row }">
+            <el-button
+              v-if="row.status === 'PENDING'"
+              type="success" link size="small"
+              @click="handleApprove(row)"
+            >审批通过</el-button>
+            <el-button
+              v-if="row.status === 'PENDING'"
+              type="danger" link size="small"
+              @click="openRejectDialog(row)"
+            >拒绝</el-button>
+            <el-button
+              v-if="row.status === 'APPROVED' || row.status === 'WORKING'"
+              type="primary" link size="small"
+              @click="handleComplete(row)"
+            >完成</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-pagination
+        v-model:current-page="query.page"
+        v-model:page-size="query.size"
+        :total="total"
+        layout="total, sizes, prev, pager, next"
+        style="margin-top:16px;justify-content:flex-end"
+        @change="loadData"
+      />
+    </el-card>
+
+    <!-- 新增对话框 -->
+    <el-dialog v-model="dialogVisible" title="新增预约" width="560px" destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="formRules" label-width="100px">
+        <el-form-item label="农机" prop="machineId">
+          <el-select v-model="form.machineId" placeholder="请选择农机" style="width:100%" filterable>
+            <el-option
+              v-for="m in machineList"
+              :key="m.id"
+              :label="`${m.machineName}(${m.machineNo})`"
+              :value="m.id"
+              :disabled="m.status === 'SCRAPPED' || m.status === 'MAINTENANCE'"
+            />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="作业类型" prop="workType">
+          <el-select v-model="form.workType" placeholder="请选择" style="width:100%">
+            <el-option label="耕地" value="耕地" />
+            <el-option label="播种" value="播种" />
+            <el-option label="插秧" value="插秧" />
+            <el-option label="收割" value="收割" />
+            <el-option label="其他" value="其他" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="作业地点" prop="workLocation">
+          <el-input v-model="form.workLocation" placeholder="请输入作业地点" />
+        </el-form-item>
+        <el-form-item label="开始时间" prop="startTime">
+          <el-date-picker
+            v-model="form.startTime"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            style="width:100%"
+          />
+        </el-form-item>
+        <el-form-item label="结束时间" prop="endTime">
+          <el-date-picker
+            v-model="form.endTime"
+            type="datetime"
+            value-format="YYYY-MM-DDTHH:mm:ss"
+            style="width:100%"
+          />
+        </el-form-item>
+        <el-form-item label="备注">
+          <el-input v-model="form.remark" type="textarea" :rows="2" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" :loading="submitLoading" @click="handleSubmit">提交</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 拒绝对话框 -->
+    <el-dialog v-model="rejectDialogVisible" title="拒绝预约" width="400px">
+      <el-form>
+        <el-form-item label="拒绝原因" required>
+          <el-input v-model="rejectReason" type="textarea" :rows="3" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="rejectDialogVisible = false">取消</el-button>
+        <el-button type="danger" :loading="submitLoading" @click="confirmReject">确认拒绝</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Search, Plus } from '@element-plus/icons-vue'
+import {
+  getReservationPage, createReservation,
+  approveReservation, rejectReservation, completeReservation
+} from '@/api/reservation'
+import { getMachinePage } from '@/api/machine'
+
+const loading = ref(false)
+const submitLoading = ref(false)
+const tableData = ref([])
+const total = ref(0)
+const machineList = ref([])
+const dialogVisible = ref(false)
+const rejectDialogVisible = ref(false)
+const rejectReason = ref('')
+const rejectId = ref(null)
+const formRef = ref(null)
+
+const query = reactive({ page: 1, size: 10, status: '' })
+const form = reactive({
+  machineId: null, workType: '', workLocation: '',
+  startTime: null, endTime: null, remark: ''
+})
+
+const formRules = {
+  machineId: [{ required: true, message: '请选择农机', trigger: 'change' }],
+  workType: [{ required: true, message: '请选择作业类型', trigger: 'change' }],
+  workLocation: [{ required: true, message: '请输入作业地点', trigger: 'blur' }],
+  startTime: [{ required: true, message: '请选择开始时间', trigger: 'change' }],
+  endTime: [{ required: true, message: '请选择结束时间', trigger: 'change' }]
+}
+
+const statusMap = {
+  PENDING: { label: '待审批', type: 'warning' },
+  APPROVED: { label: '已通过', type: 'success' },
+  REJECTED: { label: '已拒绝', type: 'danger' },
+  WORKING: { label: '作业中', type: 'primary' },
+  COMPLETED: { label: '已完成', type: 'info' }
+}
+
+function getStatusLabel(s) { return statusMap[s]?.label || s }
+function getStatusType(s) { return statusMap[s]?.type || '' }
+
+function formatDateTime(dt) {
+  if (!dt) return ''
+  return dt.replace('T', ' ').slice(0, 16)
+}
+
+async function loadData() {
+  loading.value = true
+  try {
+    const res = await getReservationPage(query)
+    tableData.value = res.data?.records || []
+    total.value = res.data?.total || 0
+  } finally { loading.value = false }
+}
+
+async function loadMachines() {
+  const res = await getMachinePage({ page: 1, size: 200 })
+  machineList.value = res.data?.records || []
+}
+
+function resetQuery() {
+  query.status = ''
+  query.page = 1
+  loadData()
+}
+
+function openDialog() {
+  Object.assign(form, {
+    machineId: null, workType: '', workLocation: '',
+    startTime: null, endTime: null, remark: ''
+  })
+  loadMachines()
+  dialogVisible.value = true
+}
+
+async function handleSubmit() {
+  await formRef.value.validate()
+  submitLoading.value = true
+  try {
+    await createReservation(form)
+    ElMessage.success('预约提交成功，等待审批')
+    dialogVisible.value = false
+    loadData()
+  } finally { submitLoading.value = false }
+}
+
+async function handleApprove(row) {
+  try {
+    await approveReservation(row.id)
+    ElMessage.success('审批通过')
+    loadData()
+  } catch {}
+}
+
+function openRejectDialog(row) {
+  rejectId.value = row.id
+  rejectReason.value = ''
+  rejectDialogVisible.value = true
+}
+
+async function confirmReject() {
+  if (!rejectReason.value.trim()) {
+    ElMessage.warning('请填写拒绝原因')
+    return
+  }
+  submitLoading.value = true
+  try {
+    await rejectReservation(rejectId.value, rejectReason.value)
+    ElMessage.success('已拒绝')
+    rejectDialogVisible.value = false
+    loadData()
+  } finally { submitLoading.value = false }
+}
+
+async function handleComplete(row) {
+  try {
+    await completeReservation(row.id)
+    ElMessage.success('已标记为完成')
+    loadData()
+  } catch {}
+}
+
+loadData()
+</script>
+
+<style scoped>
+.search-card :deep(.el-card__body) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0;
+}
+</style>
