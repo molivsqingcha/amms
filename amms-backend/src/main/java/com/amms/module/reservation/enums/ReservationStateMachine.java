@@ -29,28 +29,28 @@ public final class ReservationStateMachine {
     }
 
     /**
-     * Parses a raw status string to enum.
+     * 解析原始状态字符串为枚举
      *
-     * @param rawStatus status value from persistence
-     * @return parsed status enum
+     * @param rawStatus 持久层返回的状态值
+     * @return 解析后的状态枚举
      */
     public static ReservationStatus parse(String rawStatus) {
         if (rawStatus == null || rawStatus.isBlank()) {
-            throw new BizException("Reservation status is missing");
+            throw new BizException("预约状态不能为空");
         }
         try {
             return ReservationStatus.valueOf(rawStatus);
         } catch (IllegalArgumentException ex) {
-            throw new BizException("Unsupported reservation status: " + rawStatus);
+            throw new BizException("不支持的预约状态：" + rawStatus);
         }
     }
 
     /**
-     * Returns whether the state transition is allowed.
+     * 返回是否允许该状态转换
      *
-     * @param current current status
-     * @param target target status
-     * @return true when transition is allowed
+     * @param current 当前状态
+     * @param target 目标状态
+     * @return 当转换被允许时返回 true
      */
     public static boolean canTransition(ReservationStatus current, ReservationStatus target) {
         Set<ReservationStatus> nextStates = ALLOWED_TRANSITIONS.getOrDefault(current, Set.of());
@@ -58,14 +58,14 @@ public final class ReservationStateMachine {
     }
 
     /**
-     * Ensures the target state is reachable from current state.
+     * 确保目标状态可以从当前状态到达
      *
-     * @param current current status
-     * @param target target status
+     * @param current 当前状态
+     * @param target 目标状态
      */
     public static void assertTransition(ReservationStatus current, ReservationStatus target) {
         if (!canTransition(current, target)) {
-            throw new BizException("Invalid reservation transition: " + current.code() + " -> " + target.code());
+            throw new BizException("无效的预约状态转换：" + current.code() + " -> " + target.code());
         }
     }
 }
