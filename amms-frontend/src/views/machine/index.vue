@@ -20,7 +20,7 @@
         </el-form-item>
       </el-form>
       <div class="search-actions">
-        <el-button type="primary" :icon="Plus" @click="openDialog()">新增农机</el-button>
+        <el-button v-if="canEdit" type="primary" :icon="Plus" @click="openDialog()">新增农机</el-button>
       </div>
     </el-card>
 
@@ -54,15 +54,24 @@
         </el-table-column>
         <el-table-column label="操作" width="200" fixed="right">
           <template #default="{ row }">
-            <el-button type="primary" link size="small" @click="openDialog(row)">编辑</el-button>
+            <el-button v-if="canEdit" type="primary" link size="small" @click="openDialog(row)">编辑</el-button>
             <el-button type="warning" link size="small" @click="openDialog(row, true)">查看</el-button>
             <el-popconfirm
-              v-if="row.status !== 'SCRAPPED'"
+              v-if="canEdit && row.status !== 'SCRAPPED'"
               title="确定报废该农机？"
               @confirm="handleScrap(row)"
             >
               <template #reference>
                 <el-button type="danger" link size="small">报废</el-button>
+              </template>
+            </el-popconfirm>
+            <el-popconfirm
+              v-if="userStore.isAdmin"
+              title="确定删除该农机？删除后不可恢复！"
+              @confirm="handleDelete(row)"
+            >
+              <template #reference>
+                <el-button type="danger" link size="small">删除</el-button>
               </template>
             </el-popconfirm>
           </template>
@@ -184,7 +193,11 @@
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, Upload, Picture } from '@element-plus/icons-vue'
-import { getMachinePage, getMachineById, createMachine, updateMachine, scrapMachine, uploadMachineImage } from '@/api/machine'
+import { getMachinePage, getMachineById, createMachine, updateMachine, scrapMachine, deleteMachine, uploadMachineImage } from '@/api/machine'
+import { useUserStore } from '@/stores/user'
+
+const userStore = useUserStore()
+const canEdit = computed(() => userStore.hasRole('ADMIN', 'ASSET_MANAGER'))
 
 const loading = ref(false)
 const tableData = ref([])
@@ -308,6 +321,14 @@ function handleScrap(row) {
   scrapId.value = row.id
   scrapReason.value = ''
   scrapDialogVisible.value = true
+}
+
+async function handleDelete(row) {
+  try {
+    await deleteMachine(row.id)
+    ElMessage.success('删除成功')
+    loadData()
+  } catch {}
 }
 
 async function confirmScrap() {

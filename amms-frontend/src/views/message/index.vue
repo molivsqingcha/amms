@@ -65,14 +65,16 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
-import { getMessagePage, markRead, getUnreadCount } from '@/api/message'
+import { getMessagePage, markRead } from '@/api/message'
+import { useUserStore } from '@/stores/user'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const tableData = ref([])
 const total = ref(0)
-const unreadCount = ref(0)
+const unreadCount = computed(() => userStore.unreadCount)
 
 const query = reactive({ page: 1, size: 10 })
 
@@ -105,7 +107,7 @@ async function handleMarkRead(row) {
   try {
     await markRead(row.id)
     row.isRead = 1
-    unreadCount.value = Math.max(0, unreadCount.value - 1)
+    userStore.unreadCount = Math.max(0, userStore.unreadCount - 1)
     ElMessage.success('已标记为已读')
   } catch {}
 }
@@ -117,7 +119,6 @@ function handleRowClick(row) {
 }
 
 loadData()
-loadUnreadCount()
 </script>
 
 <style scoped>
