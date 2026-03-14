@@ -6,6 +6,8 @@ import com.amms.module.machine.mapper.MachineMapper;
 import com.amms.module.maintenance.entity.MaintenanceAlert;
 import com.amms.module.maintenance.mapper.MaintenanceAlertMapper;
 import com.amms.module.reservation.entity.Reservation;
+import com.amms.module.reservation.enums.ReservationStateMachine;
+import com.amms.module.reservation.enums.ReservationStatus;
 import com.amms.module.reservation.mapper.ReservationMapper;
 import com.amms.module.workrecord.entity.WorkRecord;
 import com.amms.module.workrecord.mapper.WorkRecordMapper;
@@ -50,7 +52,8 @@ public class WorkRecordServiceImpl implements WorkRecordService {
         if (reservation == null) {
             throw new BizException("Reservation does not exist");
         }
-        if (!"APPROVED".equals(reservation.getStatus())) {
+        ReservationStatus currentStatus = ReservationStateMachine.parse(reservation.getStatus());
+        if (!ReservationStateMachine.canTransition(currentStatus, ReservationStatus.WORKING)) {
             throw new BizException("Only approved reservations can create work records");
         }
 
@@ -105,16 +108,17 @@ public class WorkRecordServiceImpl implements WorkRecordService {
         Machine machineUpdate = new Machine();
         machineUpdate.setId(machine.getId());
         machineUpdate.setTotalHours(newTotalHours);
+        machineUpdate.setStatus("WORKING");
         machineMapper.updateById(machineUpdate);
 
         Reservation reservationUpdate = new Reservation();
         reservationUpdate.setId(reservation.getId());
-        reservationUpdate.setStatus("WORKING");
+        reservationUpdate.setStatus(ReservationStatus.WORKING.code());
         reservationMapper.updateById(reservationUpdate);
 
         int threshold = machine.getMaintainThreshold() != null ? machine.getMaintainThreshold() : 200;
         BigDecimal thresholdHours = new BigDecimal(threshold);
-        if (oldHours.compareTo(thresholdHours) < 0 && newTotalHours.compareTo(thresholdHours) >= 0) {
+        if (newTotalHours.compareTo(thresholdHours) >= 0) {
             Long existingAlert = maintenanceAlertMapper.selectCount(
                     new LambdaQueryWrapper<MaintenanceAlert>()
                             .eq(MaintenanceAlert::getMachineId, machine.getId())
