@@ -105,11 +105,12 @@
           <el-col :span="12">
             <el-form-item label="农机类型" prop="machineType">
               <el-select v-model="form.machineType" placeholder="请选择" :disabled="viewOnly" style="width:100%">
-                <el-option label="拖拉机" value="拖拉机" />
-                <el-option label="收割机" value="收割机" />
-                <el-option label="插秧机" value="插秧机" />
-                <el-option label="播种机" value="播种机" />
-                <el-option label="其他" value="其他" />
+                <el-option
+                  v-for="item in machineTypeOptions"
+                  :key="item"
+                  :label="item"
+                  :value="item"
+                />
               </el-select>
             </el-form-item>
           </el-col>
@@ -212,7 +213,8 @@
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, Upload, Picture } from '@element-plus/icons-vue'
-import { getMachinePage, getMachineById, createMachine, updateMachine, scrapMachine, deleteMachine, uploadMachineImage, getOperatorOptions } from '@/api/machine'
+import { getMachinePage, createMachine, updateMachine, scrapMachine, deleteMachine, uploadMachineImage, getOperatorOptions } from '@/api/machine'
+import { getDictOptions } from '@/api/dict'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
@@ -229,6 +231,8 @@ const scrapReason = ref('')
 const scrapId = ref(null)
 const formRef = ref(null)
 const operatorOptions = ref([])
+const machineTypeOptions = ref([])
+const defaultMachineTypeOptions = ['拖拉机', '收割机', '插秧机', '播种机', '其他']
 
 const query = reactive({
   page: 1,
@@ -272,11 +276,25 @@ function getMachineStatusLabel(status) { return statusConfig[status]?.label || s
 function getMachineStatusType(status) { return statusConfig[status]?.type || '' }
 
 async function loadOperatorOptions() {
+  if (!canEdit.value) {
+    operatorOptions.value = []
+    return
+  }
   try {
     const res = await getOperatorOptions()
     operatorOptions.value = res.data || []
   } catch {
     operatorOptions.value = []
+  }
+}
+
+async function loadMachineTypeOptions() {
+  try {
+    const res = await getDictOptions('MACHINE_TYPE')
+    const values = (res.data || []).map(item => item.itemValue).filter(Boolean)
+    machineTypeOptions.value = values.length > 0 ? values : defaultMachineTypeOptions
+  } catch {
+    machineTypeOptions.value = defaultMachineTypeOptions
   }
 }
 
@@ -319,7 +337,10 @@ function openDialog(row = null, isView = false) {
       model: '', purchaseDate: null, maintainThreshold: 200, imageUrl: '', operatorId: null, remark: ''
     })
   }
-  loadOperatorOptions()
+  if (canEdit.value) {
+    loadOperatorOptions()
+  }
+  loadMachineTypeOptions()
   dialogVisible.value = true
 }
 
@@ -380,7 +401,7 @@ async function confirmScrap() {
 }
 
 loadData()
-loadOperatorOptions()
+loadMachineTypeOptions()
 </script>
 
 <style scoped>

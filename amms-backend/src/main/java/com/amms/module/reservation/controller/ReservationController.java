@@ -36,7 +36,7 @@ public class ReservationController {
         return R.ok(reservation);
     }
 
-    @SaCheckRole("DISPATCHER")
+    @SaCheckRole(value = {"ADMIN", "DISPATCHER"}, mode = SaMode.OR)
     @PostMapping
     public R<Void> create(@RequestBody Reservation reservation) {
         reservationService.create(reservation);

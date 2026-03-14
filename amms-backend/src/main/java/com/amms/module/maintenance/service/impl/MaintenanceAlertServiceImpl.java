@@ -51,10 +51,10 @@ public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
     public void handle(Long id, Map<String, Object> params) {
         MaintenanceAlert alert = maintenanceAlertMapper.selectById(id);
         if (alert == null) {
-            throw new BizException("Maintenance alert does not exist");
+            throw new BizException("维护预警不存在");
         }
         if ("HANDLED".equals(alert.getStatus())) {
-            throw new BizException("This maintenance alert has already been handled");
+            throw new BizException("该维护预警已处理");
         }
 
         MaintenanceAlert update = new MaintenanceAlert();

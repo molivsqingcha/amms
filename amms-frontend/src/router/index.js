@@ -73,6 +73,12 @@ const routes = [
         name: 'SystemUser',
         component: () => import('@/views/system/user/index.vue'),
         meta: { title: '用户管理', icon: 'User', roles: ['ADMIN'] }
+      },
+      {
+        path: 'system/dicts',
+        name: 'SystemDict',
+        component: () => import('@/views/system/dict/index.vue'),
+        meta: { title: '字典管理', icon: 'Collection', roles: ['ADMIN', 'ASSET_MANAGER'] }
       }
     ]
   }
@@ -94,7 +100,7 @@ router.beforeEach((to, from, next) => {
   if (to.meta?.roles && to.meta.roles.length > 0) {
     try {
       const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
-      if (!to.meta.roles.includes(userInfo.roleCode)) {
+      if (userInfo.roleCode !== 'ADMIN' && !to.meta.roles.includes(userInfo.roleCode)) {
         next('/dashboard')
         return
       }

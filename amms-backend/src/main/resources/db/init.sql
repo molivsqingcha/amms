@@ -46,6 +46,34 @@ CREATE TABLE IF NOT EXISTS sys_message (
     KEY idx_receiver_id (receiver_id)
 ) COMMENT='系统消息表';
 
+-- 系统字典表
+CREATE TABLE IF NOT EXISTS amms_dict_item (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    dict_type   VARCHAR(50)   NOT NULL COMMENT '字典类型:MACHINE_TYPE/WORK_TYPE',
+    item_value  VARCHAR(100)  NOT NULL COMMENT '字典值',
+    sort        INT           NOT NULL DEFAULT 0 COMMENT '排序值',
+    status      TINYINT       NOT NULL DEFAULT 1 COMMENT '状态:1-启用 0-停用',
+    remark      VARCHAR(500)  COMMENT '备注',
+    create_time DATETIME      COMMENT '创建时间',
+    update_time DATETIME      COMMENT '更新时间',
+    deleted     TINYINT       NOT NULL DEFAULT 0 COMMENT '逻辑删除',
+    UNIQUE KEY uk_dict_type_value_deleted (dict_type, item_value, deleted),
+    KEY idx_dict_type_status (dict_type, status)
+) COMMENT='系统字典项表';
+
+-- 初始化字典项（农机类型、作业类型）
+INSERT IGNORE INTO amms_dict_item (dict_type, item_value, sort, status, remark, create_time, update_time, deleted) VALUES
+('MACHINE_TYPE', '拖拉机', 10, 1, '', NOW(), NOW(), 0),
+('MACHINE_TYPE', '收割机', 20, 1, '', NOW(), NOW(), 0),
+('MACHINE_TYPE', '插秧机', 30, 1, '', NOW(), NOW(), 0),
+('MACHINE_TYPE', '播种机', 40, 1, '', NOW(), NOW(), 0),
+('MACHINE_TYPE', '其他',   50, 1, '', NOW(), NOW(), 0),
+('WORK_TYPE',    '耕地',   10, 1, '', NOW(), NOW(), 0),
+('WORK_TYPE',    '播种',   20, 1, '', NOW(), NOW(), 0),
+('WORK_TYPE',    '插秧',   30, 1, '', NOW(), NOW(), 0),
+('WORK_TYPE',    '收割',   40, 1, '', NOW(), NOW(), 0),
+('WORK_TYPE',    '植保',   50, 1, '', NOW(), NOW(), 0),
+('WORK_TYPE',    '其他',   60, 1, '', NOW(), NOW(), 0);
 -- 农机表
 CREATE TABLE IF NOT EXISTS amms_machine (
     id                 BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',

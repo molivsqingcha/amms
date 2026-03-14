@@ -108,7 +108,7 @@ public class ReservationServiceImpl implements ReservationService {
         sysMessageService.sendMessage(
                 1L,
                 "新的预约申请",
-                "农户 [ID:" + currentUserId + "] 提交了农机 [" + machine.getMachineName() + "] 的预约",
+                "农户[ID:" + currentUserId + "]提交了农机[" + machine.getMachineName() + "]的预约申请",
                 "RESERVATION",
                 reservation.getId()
         );
@@ -121,7 +121,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (reservation == null) {
             throw new BizException("预约记录不存在");
         }
-        assertTransition(reservation.getStatus(), ReservationStatus.APPROVED, "只有待批准的预约才能被批准");
+        assertTransition(reservation.getStatus(), ReservationStatus.APPROVED, "只有待审批的预约才能被批准");
 
         List<Reservation> conflicts = reservationMapper.selectConflict(
                 reservation.getMachineId(),
@@ -141,7 +141,7 @@ public class ReservationServiceImpl implements ReservationService {
         sysMessageService.sendMessage(
                 reservation.getFarmerId(),
                 "预约已批准",
-                "您的预约已获批准",
+                "您的预约已被批准",
                 "RESERVATION",
                 id
         );
@@ -154,7 +154,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (reservation == null) {
             throw new BizException("预约记录不存在");
         }
-        assertTransition(reservation.getStatus(), ReservationStatus.REJECTED, "只有待批准的预约才能被拒绝");
+        assertTransition(reservation.getStatus(), ReservationStatus.REJECTED, "只有待审批的预约才能被拒绝");
 
         Reservation update = new Reservation();
         update.setId(id);
@@ -165,7 +165,7 @@ public class ReservationServiceImpl implements ReservationService {
         sysMessageService.sendMessage(
                 reservation.getFarmerId(),
                 "预约已拒绝",
-                "您的预约已被拒绝。原因：" + reason,
+                "您的预约已被拒绝，原因：" + reason,
                 "RESERVATION",
                 id
         );

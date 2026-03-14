@@ -29,10 +29,10 @@ public final class ReservationStateMachine {
     }
 
     /**
-     * 解析原始状态字符串为枚举
+     * Parses a raw status string to enum.
      *
-     * @param rawStatus 持久层返回的状态值
-     * @return 解析后的状态枚举
+     * @param rawStatus status value from persistence
+     * @return parsed status enum
      */
     public static ReservationStatus parse(String rawStatus) {
         if (rawStatus == null || rawStatus.isBlank()) {
@@ -46,11 +46,11 @@ public final class ReservationStateMachine {
     }
 
     /**
-     * 返回是否允许该状态转换
+     * Returns whether the state transition is allowed.
      *
-     * @param current 当前状态
-     * @param target 目标状态
-     * @return 当转换被允许时返回 true
+     * @param current current status
+     * @param target target status
+     * @return true when transition is allowed
      */
     public static boolean canTransition(ReservationStatus current, ReservationStatus target) {
         Set<ReservationStatus> nextStates = ALLOWED_TRANSITIONS.getOrDefault(current, Set.of());
@@ -58,10 +58,10 @@ public final class ReservationStateMachine {
     }
 
     /**
-     * 确保目标状态可以从当前状态到达
+     * Ensures the target state is reachable from current state.
      *
-     * @param current 当前状态
-     * @param target 目标状态
+     * @param current current status
+     * @param target target status
      */
     public static void assertTransition(ReservationStatus current, ReservationStatus target) {
         if (!canTransition(current, target)) {

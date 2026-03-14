@@ -89,6 +89,14 @@
           <el-icon><User /></el-icon>
           <span>用户管理</span>
         </el-menu-item>
+
+        <el-menu-item
+          v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
+          index="/system/dicts"
+        >
+          <el-icon><Collection /></el-icon>
+          <span>字典管理</span>
+        </el-menu-item>
       </el-menu>
     </el-aside>
 
@@ -163,7 +171,7 @@ import { uploadAvatar } from '@/api/auth'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
   Bell, UserFilled, ArrowDown, SwitchButton,
-  House, SetUp, Calendar, Document, Tools, Box, Message, User
+  House, SetUp, Calendar, Document, Tools, Box, Message, User, Collection
 } from '@element-plus/icons-vue'
 
 const route = useRoute()

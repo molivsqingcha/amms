@@ -45,7 +45,7 @@ public class WorkRecordServiceImpl implements WorkRecordService {
     @Transactional(rollbackFor = Exception.class)
     public void create(WorkRecord workRecord) {
         if (workRecord.getReservationId() == null) {
-            throw new BizException("预约 ID 不能为空");
+            throw new BizException("预约ID不能为空");
         }
 
         Reservation reservation = reservationMapper.selectById(workRecord.getReservationId());
@@ -54,7 +54,7 @@ public class WorkRecordServiceImpl implements WorkRecordService {
         }
         ReservationStatus currentStatus = ReservationStateMachine.parse(reservation.getStatus());
         if (!ReservationStateMachine.canTransition(currentStatus, ReservationStatus.WORKING)) {
-            throw new BizException("只有已批准的预约才能创建工单记录");
+            throw new BizException("只有已批准的预约才能创建作业记录");
         }
 
         Long existingRecordCount = workRecordMapper.selectCount(
@@ -62,7 +62,7 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                         .eq(WorkRecord::getReservationId, reservation.getId())
         );
         if (existingRecordCount > 0) {
-            throw new BizException("该预约已存在工单记录");
+            throw new BizException("该预约已存在作业记录");
         }
 
         Machine machine = machineMapper.selectById(reservation.getMachineId());
@@ -130,9 +130,9 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                 alert.setAlertType("HOUR_THRESHOLD");
                 alert.setTriggerHours(newTotalHours);
                 alert.setStatus("PENDING");
-                alert.setRemark("累计工时已超过 " + threshold + " 小时，需要进行维护");
+                alert.setRemark("累计工时已超过" + threshold + "小时，需要进行维护");
                 maintenanceAlertMapper.insert(alert);
-                log.info("农机 [{}] 累计工时 {} 已超过阈值 {} 小时，已创建维护警报",
+                log.info("农机[{}]累计工时{}已超过阈值{}小时，已创建维护预警",
                         machine.getMachineName(), newTotalHours, threshold);
             }
         }

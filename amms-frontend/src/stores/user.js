@@ -32,6 +32,9 @@ export const useUserStore = defineStore('user', () => {
 
   /** 判断是否拥有指定角色之一 */
   function hasRole(...roles) {
+    if (roleCode.value === 'ADMIN') {
+      return true
+    }
     return roles.includes(roleCode.value)
   }
 

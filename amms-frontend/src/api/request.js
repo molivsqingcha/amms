@@ -8,7 +8,29 @@ const request = axios.create({
   timeout: 15000
 })
 
-// 请求拦截器：自动添加 Authorization
+function localizeClientErrorMessage(message) {
+  if (!message) {
+    return '网络错误'
+  }
+  const raw = String(message)
+  if (raw.includes('Network Error')) {
+    return '网络异常，请检查网络连接'
+  }
+  if (raw.includes('timeout of') && raw.includes('exceeded')) {
+    return '请求超时，请稍后重试'
+  }
+  if (raw.includes('Request failed with status code')) {
+    return '请求失败，请稍后重试'
+  }
+  if (raw.includes('Invalid Date')) {
+    return '时间格式不正确'
+  }
+  if (/[\u4e00-\u9fa5]/.test(raw)) {
+    return raw
+  }
+  return '请求失败，请稍后重试'
+}
+
 request.interceptors.request.use(
   (config) => {
     const token = getToken()
@@ -22,7 +44,6 @@ request.interceptors.request.use(
   }
 )
 
-// 响应拦截器
 request.interceptors.response.use(
   (response) => {
     const res = response.data
@@ -33,12 +54,14 @@ request.interceptors.response.use(
     return res
   },
   (error) => {
-    if (error.response && error.response.status === 401) {
+    const status = error?.response?.status
+    const responseMsg = error?.response?.data?.msg
+    if (status === 401) {
       ElMessage.error('登录已过期，请重新登录')
       removeToken()
       router.push('/login')
     } else {
-      ElMessage.error(error.message || '网络错误')
+      ElMessage.error(localizeClientErrorMessage(responseMsg || error?.message))
     }
     return Promise.reject(error)
   }
