@@ -41,8 +41,10 @@ export const useUserStore = defineStore('user', () => {
       realName: res.data.realName,
       roleCode: res.data.roleCode
     }
-    // 持久化 roleCode 供路由守卫使用
     localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
+    try {
+      await fetchUserInfo()
+    } catch {}
     return res.data
   }
 
@@ -56,6 +58,7 @@ export const useUserStore = defineStore('user', () => {
   async function fetchUserInfo() {
     const res = await getUserInfoApi()
     userInfo.value = { ...userInfo.value, ...res.data }
+    localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
     return res.data
   }
 
@@ -76,3 +79,5 @@ export const useUserStore = defineStore('user', () => {
     refreshUnreadCount
   }
 })
+
+
