@@ -51,7 +51,7 @@ public class AuthServiceImpl implements AuthService {
         }
 
         // 3. 获取角色
-        String roleCode = "FARMER";
+        String roleCode = "OPERATOR";
         SysUserRole userRole = sysUserRoleMapper.selectOne(
                 new LambdaQueryWrapper<SysUserRole>()
                         .eq(SysUserRole::getUserId, user.getId())
@@ -96,7 +96,7 @@ public class AuthServiceImpl implements AuthService {
         sysUserMapper.insert(user);
 
         // 3. 分配角色
-        String roleCode = StringUtils.hasText(request.getRoleCode()) ? request.getRoleCode() : "FARMER";
+        String roleCode = StringUtils.hasText(request.getRoleCode()) ? request.getRoleCode() : "OPERATOR";
         SysRole role = sysRoleMapper.selectOne(
                 new LambdaQueryWrapper<SysRole>()
                         .eq(SysRole::getRoleCode, roleCode)

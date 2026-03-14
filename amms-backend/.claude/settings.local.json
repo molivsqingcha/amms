@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(mvn compile:*)",
+      "Bash(find ~/.m2/repository/cn/dev33 -name \"*.jar\" 2>/dev/null | head -10)",
+      "Bash(jar tf:*)"
+    ]
+  }
+}

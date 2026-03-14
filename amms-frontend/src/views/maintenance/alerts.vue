@@ -18,8 +18,10 @@
     <el-card shadow="never" style="margin-top:16px">
       <el-table :data="tableData" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="machineId" label="农机ID" width="80" />
-        <el-table-column prop="alertType" label="预警类型" width="130">
+        <el-table-column label="农机" width="160">
+          <template #default="{ row }">{{ row.machineName || row.machineId }}</template>
+        </el-table-column>
+        <el-table-column label="预警类型" width="130">
           <template #default="{ row }">
             <el-tag type="warning">{{ row.alertType === 'HOUR_THRESHOLD' ? '时长阈值预警' : row.alertType }}</el-tag>
           </template>
@@ -32,14 +34,17 @@
             </el-tag>
           </template>
         </el-table-column>
-        <el-table-column label="处理时间" width="160">
+        <el-table-column label="处理时间" width="155">
           <template #default="{ row }">{{ formatDateTime(row.handleTime) }}</template>
         </el-table-column>
+        <el-table-column label="创建时间" width="155">
+          <template #default="{ row }">{{ formatDateTime(row.createTime) }}</template>
+        </el-table-column>
         <el-table-column prop="remark" label="备注" show-overflow-tooltip />
-        <el-table-column label="操作" width="120" fixed="right">
+        <el-table-column label="操作" width="100" fixed="right">
           <template #default="{ row }">
             <el-button
-              v-if="row.status === 'PENDING'"
+              v-if="row.status === 'PENDING' && userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
               type="primary" link size="small"
               @click="openHandleDialog(row)"
             >处理</el-button>
@@ -59,7 +64,7 @@
     <!-- 处理对话框 -->
     <el-dialog v-model="handleDialogVisible" title="处理预警" width="500px" destroy-on-close>
       <el-form :model="handleForm" label-width="110px">
-        <el-form-item label="备注说明">
+        <el-form-item label="处理说明">
           <el-input v-model="handleForm.remark" type="textarea" :rows="3" placeholder="请填写处理说明" />
         </el-form-item>
         <el-divider>同时创建维修记录（可选）</el-divider>
@@ -87,11 +92,13 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search } from '@element-plus/icons-vue'
 import { getAlertPage, handleAlert } from '@/api/maintenance'
+import { useUserStore } from '@/stores/user'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const submitLoading = ref(false)
 const tableData = ref([])
@@ -100,18 +107,9 @@ const handleDialogVisible = ref(false)
 const currentAlertId = ref(null)
 
 const query = reactive({ page: 1, size: 10, status: '' })
-const handleForm = reactive({
-  remark: '',
-  createRepair: false,
-  repairContent: '',
-  repairCost: 0,
-  repairer: ''
-})
+const handleForm = reactive({ remark: '', createRepair: false, repairContent: '', repairCost: 0, repairer: '' })
 
-function formatDateTime(dt) {
-  if (!dt) return ''
-  return dt.replace('T', ' ').slice(0, 16)
-}
+function formatDateTime(dt) { return dt ? String(dt).replace('T', ' ').slice(0, 16) : '' }
 
 async function loadData() {
   loading.value = true
@@ -124,18 +122,11 @@ async function loadData() {
   } finally { loading.value = false }
 }
 
-function resetQuery() {
-  query.status = ''
-  query.page = 1
-  loadData()
-}
+function resetQuery() { query.status = ''; query.page = 1; loadData() }
 
 function openHandleDialog(row) {
   currentAlertId.value = row.id
-  Object.assign(handleForm, {
-    remark: '', createRepair: false,
-    repairContent: '', repairCost: 0, repairer: ''
-  })
+  Object.assign(handleForm, { remark: '', createRepair: false, repairContent: '', repairCost: 0, repairer: '' })
   handleDialogVisible.value = true
 }
 
@@ -149,11 +140,9 @@ async function confirmHandle() {
   } finally { submitLoading.value = false }
 }
 
-loadData()
+onMounted(loadData)
 </script>
 
 <style scoped>
-.search-card :deep(.el-card__body) {
-  padding-bottom: 0;
-}
+.search-card :deep(.el-card__body) { padding-bottom: 0; }
 </style>

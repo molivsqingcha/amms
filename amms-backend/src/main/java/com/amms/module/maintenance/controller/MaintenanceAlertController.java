@@ -1,5 +1,7 @@
 package com.amms.module.maintenance.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
 import com.amms.common.result.R;
 import com.amms.module.maintenance.entity.MaintenanceAlert;
 import com.amms.module.maintenance.service.MaintenanceAlertService;
@@ -25,6 +27,8 @@ public class MaintenanceAlertController {
         return R.ok(result);
     }
 
+    // 处理预警：农机管理员操作
+    @SaCheckRole(value = {"ADMIN", "ASSET_MANAGER"}, mode = SaMode.OR)
     @PutMapping("/{id}/handle")
     public R<Void> handle(@PathVariable Long id, @RequestBody Map<String, Object> params) {
         maintenanceAlertService.handle(id, params);

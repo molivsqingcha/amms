@@ -100,7 +100,14 @@ public class WorkRecordServiceImpl implements WorkRecordService {
         LambdaQueryWrapper<WorkRecord> wrapper = new LambdaQueryWrapper<WorkRecord>()
                 .eq(machineId != null, WorkRecord::getMachineId, machineId)
                 .orderByDesc(WorkRecord::getCreateTime);
-        return workRecordMapper.selectPage(pageObj, wrapper);
+        IPage<WorkRecord> result = workRecordMapper.selectPage(pageObj, wrapper);
+        result.getRecords().forEach(r -> {
+            if (r.getMachineId() != null) {
+                Machine m = machineMapper.selectById(r.getMachineId());
+                if (m != null) r.setMachineName(m.getMachineName());
+            }
+        });
+        return result;
     }
 
     @Override

@@ -14,6 +14,7 @@ import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -31,6 +32,16 @@ public class MachineServiceImpl implements MachineService {
                 .eq(StringUtils.hasText(status), Machine::getStatus, status)
                 .orderByDesc(Machine::getCreateTime);
         return machineMapper.selectPage(pageObj, wrapper);
+    }
+
+    @Override
+    public List<Machine> getAll() {
+        return machineMapper.selectList(
+                new LambdaQueryWrapper<Machine>()
+                        .eq(Machine::getDeleted, 0)
+                        .ne(Machine::getStatus, "SCRAPPED")
+                        .orderByAsc(Machine::getMachineNo)
+        );
     }
 
     @Override
@@ -87,6 +98,15 @@ public class MachineServiceImpl implements MachineService {
         update.setStatus("SCRAPPED");
         update.setScrapReason(reason);
         machineMapper.updateById(update);
+    }
+
+    @Override
+    public void delete(Long id) {
+        Machine machine = machineMapper.selectById(id);
+        if (machine == null) {
+            throw new BizException("农机不存在");
+        }
+        machineMapper.deleteById(id);
     }
 
     @Override

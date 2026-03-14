@@ -17,5 +17,7 @@ public class RegisterRequest {
 
     private String phone;
 
-    private String roleCode; // ADMIN/OPERATOR/FARMER
+    private String roleCode; // ADMIN/ASSET_MANAGER/DISPATCHER/OPERATOR/VIEWER
+
+    private String avatar;
 }

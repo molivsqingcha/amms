@@ -157,17 +157,30 @@ CREATE TABLE IF NOT EXISTS amms_parts_log (
     KEY idx_parts_id (parts_id)
 ) COMMENT='配件操作日志表';
 
--- 初始化角色数据
+-- 初始化角色数据（5角色体系）
 INSERT IGNORE INTO sys_role (role_code, role_name, remark, create_time) VALUES
-('ADMIN', '系统管理员', '系统管理员，拥有所有权限', NOW()),
-('OPERATOR', '农机操作员', '农机操作员，负责作业记录', NOW()),
-('FARMER', '农户', '农户，可以预约农机', NOW());
+('ADMIN',         '系统管理员', '用户/角色管理、全局配置、日志查看', NOW()),
+('ASSET_MANAGER', '农机管理员', '农机档案维护、状态更新、报废管理、维护计划、维修记录、配件库存', NOW()),
+('DISPATCHER',    '调度员',     '预约受理、智能排程、调度看板、作业状态跟踪、通知发送', NOW()),
+('OPERATOR',      '机手/操作员','查看任务/预约信息、填报作业记录、自己相关农机查询', NOW()),
+('VIEWER',        '访客/只读',  '只读查询、报表浏览', NOW());
 
--- 初始化管理员账户（密码：admin123，BCrypt加密）
-INSERT IGNORE INTO sys_user (username, password, real_name, phone, status, create_time, update_time, deleted)
-VALUES ('admin', '$2a$10$N.zmdr9k7uOCQb376NoUnuTJ8iKMrPPsEONNPMqN06B6fgB9JxL5e', '系统管理员', '13800138000', 1, NOW(), NOW(), 0);
+-- 初始化演示账户（统一密码：admin123，BCrypt加密）
+INSERT IGNORE INTO sys_user (username, password, real_name, phone, status, create_time, update_time, deleted) VALUES
+('admin',        '$2a$10$kUcw4papnXBSzY7ONqPzV.fMncuI3LXV33qR0SN5uDAo9oET2KV6K', '系统管理员', '13800138000', 1, NOW(), NOW(), 0),
+('asset_mgr',    '$2a$10$kUcw4papnXBSzY7ONqPzV.fMncuI3LXV33qR0SN5uDAo9oET2KV6K', '农机管理员', '13800138001', 1, NOW(), NOW(), 0),
+('dispatcher01', '$2a$10$kUcw4papnXBSzY7ONqPzV.fMncuI3LXV33qR0SN5uDAo9oET2KV6K', '调度员张三', '13800138002', 1, NOW(), NOW(), 0),
+('operator01',   '$2a$10$kUcw4papnXBSzY7ONqPzV.fMncuI3LXV33qR0SN5uDAo9oET2KV6K', '机手李四',   '13800138003', 1, NOW(), NOW(), 0),
+('viewer01',     '$2a$10$kUcw4papnXBSzY7ONqPzV.fMncuI3LXV33qR0SN5uDAo9oET2KV6K', '访客王五',   '13800138004', 1, NOW(), NOW(), 0);
 
--- 管理员绑定角色
+-- 绑定角色
 INSERT IGNORE INTO sys_user_role (user_id, role_id)
-SELECT u.id, r.id FROM sys_user u, sys_role r
-WHERE u.username = 'admin' AND r.role_code = 'ADMIN';
+SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'admin'        AND r.role_code = 'ADMIN';
+INSERT IGNORE INTO sys_user_role (user_id, role_id)
+SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'asset_mgr'    AND r.role_code = 'ASSET_MANAGER';
+INSERT IGNORE INTO sys_user_role (user_id, role_id)
+SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'dispatcher01' AND r.role_code = 'DISPATCHER';
+INSERT IGNORE INTO sys_user_role (user_id, role_id)
+SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'operator01'   AND r.role_code = 'OPERATOR';
+INSERT IGNORE INTO sys_user_role (user_id, role_id)
+SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'viewer01'     AND r.role_code = 'VIEWER';

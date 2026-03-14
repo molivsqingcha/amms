@@ -1,5 +1,7 @@
 package com.amms.module.maintenance.controller;
 
+import cn.dev33.satoken.annotation.SaCheckRole;
+import cn.dev33.satoken.annotation.SaMode;
 import com.amms.common.result.R;
 import com.amms.module.maintenance.entity.RepairRecord;
 import com.amms.module.maintenance.service.RepairRecordService;
@@ -23,6 +25,7 @@ public class RepairRecordController {
         return R.ok(result);
     }
 
+    @SaCheckRole(value = {"ADMIN", "ASSET_MANAGER"}, mode = SaMode.OR)
     @PostMapping
     public R<Void> create(@RequestBody RepairRecord repairRecord) {
         repairRecordService.create(repairRecord);

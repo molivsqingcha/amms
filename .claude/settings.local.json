@@ -2,7 +2,10 @@
   "permissions": {
     "allow": [
       "Bash(git add:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(ls C:\\\\fy\\\\amms\\\\*.md 2>/dev/null || echo \"no md files at root\")",
+      "Bash(ls /c/fy/amms/*.md 2>/dev/null)",
+      "Bash(cd /c/fy/amms/amms-backend && mvn -q compile exec:java -Dexec.mainClass=\"com.amms.utils.GenHash\" 2>&1 | grep -E \"^HASH=|^VERIFY=|ERROR|error\")"
     ]
   }
 }

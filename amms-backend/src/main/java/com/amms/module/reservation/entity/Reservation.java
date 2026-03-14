@@ -38,4 +38,11 @@ public class Reservation {
 
     @TableLogic
     private Integer deleted;
+
+    // 非数据库字段，查询时补充展示用
+    @TableField(exist = false)
+    private String machineName;
+
+    @TableField(exist = false)
+    private String operatorName; // 对应机手姓名
 }

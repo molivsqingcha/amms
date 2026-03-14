@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { getToken } from '@/utils/auth'
 
+// roles 为空表示所有登录用户均可访问
 const routes = [
   {
     path: '/login',
@@ -35,7 +36,7 @@ const routes = [
         path: 'reservation/board',
         name: 'ReservationBoard',
         component: () => import('@/views/reservation/board.vue'),
-        meta: { title: '调度看板', icon: 'DataBoard' }
+        meta: { title: '调度看板', icon: 'DataBoard', roles: ['ADMIN', 'DISPATCHER'] }
       },
       {
         path: 'work-record',
@@ -47,19 +48,19 @@ const routes = [
         path: 'maintenance/alerts',
         name: 'MaintenanceAlert',
         component: () => import('@/views/maintenance/alerts.vue'),
-        meta: { title: '维护预警', icon: 'Warning' }
+        meta: { title: '维护预警', icon: 'Warning', roles: ['ADMIN', 'ASSET_MANAGER', 'OPERATOR'] }
       },
       {
         path: 'maintenance/repairs',
         name: 'RepairRecord',
         component: () => import('@/views/maintenance/repairs.vue'),
-        meta: { title: '维修记录', icon: 'Tools' }
+        meta: { title: '维修记录', icon: 'Tools', roles: ['ADMIN', 'ASSET_MANAGER'] }
       },
       {
         path: 'parts',
         name: 'Parts',
         component: () => import('@/views/parts/index.vue'),
-        meta: { title: '配件库存', icon: 'Box' }
+        meta: { title: '配件库存', icon: 'Box', roles: ['ADMIN', 'ASSET_MANAGER'] }
       },
       {
         path: 'message',
@@ -71,7 +72,7 @@ const routes = [
         path: 'system/users',
         name: 'SystemUser',
         component: () => import('@/views/system/user/index.vue'),
-        meta: { title: '用户管理', icon: 'User' }
+        meta: { title: '用户管理', icon: 'User', roles: ['ADMIN'] }
       }
     ]
   }
@@ -82,14 +83,27 @@ const router = createRouter({
   routes
 })
 
-// 路由守卫
+// 路由守卫：登录检测 + 角色校验
 router.beforeEach((to, from, next) => {
   const token = getToken()
   if (to.path !== '/login' && !token) {
     next('/login')
-  } else {
-    next()
+    return
   }
+  // 有角色限制时校验
+  if (to.meta?.roles && to.meta.roles.length > 0) {
+    try {
+      const userInfo = JSON.parse(localStorage.getItem('userInfo') || '{}')
+      if (!to.meta.roles.includes(userInfo.roleCode)) {
+        next('/dashboard')
+        return
+      }
+    } catch {
+      next('/dashboard')
+      return
+    }
+  }
+  next()
 })
 
 export default router

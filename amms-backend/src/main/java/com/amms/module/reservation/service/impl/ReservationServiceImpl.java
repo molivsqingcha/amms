@@ -30,18 +30,27 @@ public class ReservationServiceImpl implements ReservationService {
 
     @Override
     public IPage<Reservation> getPage(Integer page, Integer size, String status) {
-        Long currentUserId = SecurityUtil.getCurrentUserId();
-        String roleCode = SecurityUtil.getCurrentRoleCode();
         Page<Reservation> pageObj = new Page<>(page, size);
         LambdaQueryWrapper<Reservation> wrapper = new LambdaQueryWrapper<Reservation>()
                 .eq(Reservation::getDeleted, 0)
                 .eq(StringUtils.hasText(status), Reservation::getStatus, status)
                 .orderByDesc(Reservation::getCreateTime);
-        // 农户只能查看自己的预约
-        if ("FARMER".equals(roleCode)) {
-            wrapper.eq(Reservation::getFarmerId, currentUserId);
-        }
-        return reservationMapper.selectPage(pageObj, wrapper);
+        IPage<Reservation> result = reservationMapper.selectPage(pageObj, wrapper);
+        // 填充农机名称
+        enrichMachineName(result.getRecords());
+        return result;
+    }
+
+    private void enrichMachineName(List<Reservation> list) {
+        if (list == null || list.isEmpty()) return;
+        list.forEach(r -> {
+            if (r.getMachineId() != null) {
+                Machine machine = machineMapper.selectById(r.getMachineId());
+                if (machine != null) {
+                    r.setMachineName(machine.getMachineName());
+                }
+            }
+        });
     }
 
     @Override
@@ -192,7 +201,7 @@ public class ReservationServiceImpl implements ReservationService {
     public List<Reservation> getBoard(LocalDate date) {
         LocalDateTime startOfDay = date.atStartOfDay();
         LocalDateTime endOfDay = date.atTime(23, 59, 59);
-        return reservationMapper.selectList(
+        List<Reservation> list = reservationMapper.selectList(
                 new LambdaQueryWrapper<Reservation>()
                         .eq(Reservation::getDeleted, 0)
                         .and(w -> w
@@ -205,5 +214,7 @@ public class ReservationServiceImpl implements ReservationService {
                         )
                         .orderByAsc(Reservation::getStartTime)
         );
+        enrichMachineName(list);
+        return list;
     }
 }

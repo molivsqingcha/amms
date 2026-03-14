@@ -29,4 +29,7 @@ public class RepairRecord {
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
+
+    @TableField(exist = false)
+    private String machineName;
 }

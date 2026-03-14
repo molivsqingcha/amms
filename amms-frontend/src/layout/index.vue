@@ -14,38 +14,63 @@
         active-text-color="#409EFF"
         class="side-menu"
       >
+        <!-- 所有角色可见 -->
         <el-menu-item index="/dashboard">
           <el-icon><House /></el-icon>
           <span>首页概览</span>
         </el-menu-item>
+
+        <!-- 农机管理：所有角色均可查看（写操作由后端控制） -->
         <el-menu-item index="/machine">
           <el-icon><SetUp /></el-icon>
           <span>农机管理</span>
         </el-menu-item>
+
+        <!-- 预约管理：所有角色可见预约列表；调度看板仅调度员+管理员 -->
         <el-sub-menu index="reservation">
           <template #title>
             <el-icon><Calendar /></el-icon>
             <span>预约管理</span>
           </template>
           <el-menu-item index="/reservation">预约列表</el-menu-item>
-          <el-menu-item index="/reservation/board">调度看板</el-menu-item>
+          <el-menu-item
+            v-if="userStore.hasRole('ADMIN', 'DISPATCHER')"
+            index="/reservation/board"
+          >调度看板</el-menu-item>
         </el-sub-menu>
+
+        <!-- 作业记录：所有角色 -->
         <el-menu-item index="/work-record">
           <el-icon><Document /></el-icon>
           <span>作业记录</span>
         </el-menu-item>
-        <el-sub-menu index="maintenance">
+
+        <!-- 维护管理：管理员、农机管理员、机手 -->
+        <el-sub-menu
+          v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER', 'OPERATOR')"
+          index="maintenance"
+        >
           <template #title>
             <el-icon><Tools /></el-icon>
             <span>维护管理</span>
           </template>
           <el-menu-item index="/maintenance/alerts">维护预警</el-menu-item>
-          <el-menu-item index="/maintenance/repairs">维修记录</el-menu-item>
+          <el-menu-item
+            v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
+            index="/maintenance/repairs"
+          >维修记录</el-menu-item>
         </el-sub-menu>
-        <el-menu-item index="/parts">
+
+        <!-- 配件库存：管理员、农机管理员 -->
+        <el-menu-item
+          v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
+          index="/parts"
+        >
           <el-icon><Box /></el-icon>
           <span>配件库存</span>
         </el-menu-item>
+
+        <!-- 消息中心：所有角色 -->
         <el-menu-item index="/message">
           <el-icon><Message /></el-icon>
           <span>消息中心</span>
@@ -55,7 +80,12 @@
             class="menu-badge"
           />
         </el-menu-item>
-        <el-menu-item index="/system/users">
+
+        <!-- 用户管理：仅系统管理员 -->
+        <el-menu-item
+          v-if="userStore.isAdmin"
+          index="/system/users"
+        >
           <el-icon><User /></el-icon>
           <span>用户管理</span>
         </el-menu-item>
@@ -83,7 +113,26 @@
           <!-- 用户信息 -->
           <el-dropdown @command="handleCommand" class="user-dropdown">
             <div class="user-info">
-              <el-avatar :size="32" :icon="UserFilled" />
+              <el-upload
+                :http-request="handleAvatarUpload"
+                :show-file-list="false"
+                accept="image/*"
+                style="display:inline-flex"
+                @click.stop
+              >
+                <el-image
+                  v-if="userStore.userInfo?.avatar"
+                  :src="userStore.userInfo.avatar"
+                  fit="cover"
+                  style="width:32px;height:32px;border-radius:50%;cursor:pointer;vertical-align:middle"
+                />
+                <el-avatar
+                  v-else
+                  :size="32"
+                  :icon="UserFilled"
+                  style="cursor:pointer"
+                />
+              </el-upload>
               <span class="username">{{ userStore.userInfo?.realName || userStore.userInfo?.username }}</span>
               <el-icon><ArrowDown /></el-icon>
             </div>
@@ -107,10 +156,10 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { getUnreadCount } from '@/api/message'
+import { uploadAvatar } from '@/api/auth'
 import { ElMessageBox, ElMessage } from 'element-plus'
 import {
   Bell, UserFilled, ArrowDown, SwitchButton,
@@ -120,16 +169,20 @@ import {
 const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
-const unreadCount = ref(0)
+const unreadCount = computed(() => userStore.unreadCount)
 
 const activeMenu = computed(() => route.path)
 const currentTitle = computed(() => route.meta?.title || '')
 
-async function loadUnreadCount() {
+async function handleAvatarUpload({ file }) {
   try {
-    const res = await getUnreadCount()
-    unreadCount.value = res.data || 0
-  } catch {}
+    const res = await uploadAvatar(file)
+    userStore.userInfo = { ...userStore.userInfo, avatar: res.data }
+    localStorage.setItem('userInfo', JSON.stringify(userStore.userInfo))
+    ElMessage.success('头像更新成功')
+  } catch {
+    ElMessage.error('头像上传失败')
+  }
 }
 
 function handleCommand(command) {
@@ -145,9 +198,9 @@ function handleCommand(command) {
 }
 
 onMounted(() => {
-  loadUnreadCount()
+  userStore.refreshUnreadCount()
   // 每分钟刷新一次未读数
-  setInterval(loadUnreadCount, 60000)
+  setInterval(() => userStore.refreshUnreadCount(), 60000)
 })
 </script>
 

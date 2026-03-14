@@ -1,6 +1,8 @@
 package com.amms.module.maintenance.service.impl;
 
 import com.amms.common.exception.BizException;
+import com.amms.module.machine.entity.Machine;
+import com.amms.module.machine.mapper.MachineMapper;
 import com.amms.module.maintenance.entity.RepairRecord;
 import com.amms.module.maintenance.mapper.RepairRecordMapper;
 import com.amms.module.maintenance.service.RepairRecordService;
@@ -15,6 +17,7 @@ import org.springframework.stereotype.Service;
 public class RepairRecordServiceImpl implements RepairRecordService {
 
     private final RepairRecordMapper repairRecordMapper;
+    private final MachineMapper machineMapper;
 
     @Override
     public IPage<RepairRecord> getPage(Integer page, Integer size, Long machineId) {
@@ -22,7 +25,14 @@ public class RepairRecordServiceImpl implements RepairRecordService {
         LambdaQueryWrapper<RepairRecord> wrapper = new LambdaQueryWrapper<RepairRecord>()
                 .eq(machineId != null, RepairRecord::getMachineId, machineId)
                 .orderByDesc(RepairRecord::getCreateTime);
-        return repairRecordMapper.selectPage(pageObj, wrapper);
+        IPage<RepairRecord> result = repairRecordMapper.selectPage(pageObj, wrapper);
+        result.getRecords().forEach(r -> {
+            if (r.getMachineId() != null) {
+                Machine machine = machineMapper.selectById(r.getMachineId());
+                if (machine != null) r.setMachineName(machine.getMachineName());
+            }
+        });
+        return result;
     }
 
     @Override

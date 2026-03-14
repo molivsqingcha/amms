@@ -4,6 +4,10 @@ export function getMachinePage(params) {
   return request.get('/machines', { params })
 }
 
+export function getAllMachines() {
+  return request.get('/machines/all')
+}
+
 export function getMachineById(id) {
   return request.get(`/machines/${id}`)
 }
@@ -18,6 +22,10 @@ export function updateMachine(id, data) {
 
 export function scrapMachine(id, reason) {
   return request.put(`/machines/${id}/scrap`, { reason })
+}
+
+export function deleteMachine(id) {
+  return request.delete(`/machines/${id}`)
 }
 
 export function uploadMachineImage(file) {

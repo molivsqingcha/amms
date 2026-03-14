@@ -2,4 +2,25 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.amms.module.system.mapper.SysUserMapper">
+
+    <select id="selectPageWithRole" resultType="com.amms.module.system.dto.UserVO">
+        SELECT u.id,
+               u.username,
+               u.real_name,
+               u.phone,
+               u.avatar,
+               u.status,
+               u.create_time,
+               r.role_code,
+               r.role_name
+        FROM sys_user u
+                 LEFT JOIN sys_user_role ur ON ur.user_id = u.id
+                 LEFT JOIN sys_role r ON r.id = ur.role_id
+        WHERE u.deleted = 0
+          <if test="username != null and username != ''">
+              AND u.username LIKE CONCAT('%', #{username}, '%')
+          </if>
+        ORDER BY u.create_time DESC
+    </select>
+
 </mapper>

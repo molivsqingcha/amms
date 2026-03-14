@@ -1,6 +1,8 @@
 package com.amms.module.maintenance.service.impl;
 
 import com.amms.common.exception.BizException;
+import com.amms.module.machine.entity.Machine;
+import com.amms.module.machine.mapper.MachineMapper;
 import com.amms.module.maintenance.entity.MaintenanceAlert;
 import com.amms.module.maintenance.entity.RepairRecord;
 import com.amms.module.maintenance.mapper.MaintenanceAlertMapper;
@@ -24,6 +26,7 @@ public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
 
     private final MaintenanceAlertMapper maintenanceAlertMapper;
     private final RepairRecordMapper repairRecordMapper;
+    private final MachineMapper machineMapper;
 
     @Override
     public IPage<MaintenanceAlert> getPage(Integer page, Integer size, String status) {
@@ -32,7 +35,14 @@ public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
                 .eq(StringUtils.hasText(status), MaintenanceAlert::getStatus, status)
                 .orderByAsc(MaintenanceAlert::getStatus)
                 .orderByDesc(MaintenanceAlert::getCreateTime);
-        return maintenanceAlertMapper.selectPage(pageObj, wrapper);
+        IPage<MaintenanceAlert> result = maintenanceAlertMapper.selectPage(pageObj, wrapper);
+        result.getRecords().forEach(a -> {
+            if (a.getMachineId() != null) {
+                Machine machine = machineMapper.selectById(a.getMachineId());
+                if (machine != null) a.setMachineName(machine.getMachineName());
+            }
+        });
+        return result;
     }
 
     @Override

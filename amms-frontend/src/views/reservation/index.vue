@@ -1,6 +1,5 @@
 <template>
   <div class="page-container">
-    <!-- 搜索栏 -->
     <el-card class="search-card" shadow="never">
       <el-form inline>
         <el-form-item label="状态">
@@ -18,47 +17,52 @@
         </el-form-item>
       </el-form>
       <div>
-        <el-button type="primary" :icon="Plus" @click="openDialog()">新增预约</el-button>
+        <!-- 仅调度员和管理员可创建预约 -->
+        <el-button
+          v-if="userStore.hasRole('ADMIN', 'DISPATCHER')"
+          type="primary" :icon="Plus" @click="openDialog()"
+        >新增预约</el-button>
       </div>
     </el-card>
 
-    <!-- 表格 -->
     <el-card shadow="never" style="margin-top:16px">
       <el-table :data="tableData" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" width="70" />
-        <el-table-column prop="machineId" label="农机ID" width="80" />
-        <el-table-column prop="workType" label="作业类型" />
+        <el-table-column label="农机" width="160">
+          <template #default="{ row }">
+            <span>{{ row.machineName || row.machineId }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column prop="workType" label="作业类型" width="90" />
         <el-table-column prop="workLocation" label="作业地点" show-overflow-tooltip />
-        <el-table-column label="开始时间" width="160">
+        <el-table-column label="开始时间" width="155">
           <template #default="{ row }">{{ formatDateTime(row.startTime) }}</template>
         </el-table-column>
-        <el-table-column label="结束时间" width="160">
+        <el-table-column label="结束时间" width="155">
           <template #default="{ row }">{{ formatDateTime(row.endTime) }}</template>
         </el-table-column>
-        <el-table-column label="状态" width="100">
+        <el-table-column label="状态" width="90">
           <template #default="{ row }">
-            <el-tag :type="getStatusType(row.status)" size="small">
-              {{ getStatusLabel(row.status) }}
-            </el-tag>
+            <el-tag :type="getStatusType(row.status)" size="small">{{ getStatusLabel(row.status) }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
+            <!-- 审批通过/拒绝：调度员+管理员 -->
+            <template v-if="userStore.hasRole('ADMIN', 'DISPATCHER')">
+              <el-button v-if="row.status === 'PENDING'" type="success" link size="small" @click="handleApprove(row)">审批通过</el-button>
+              <el-button v-if="row.status === 'PENDING'" type="danger" link size="small" @click="openRejectDialog(row)">拒绝</el-button>
+            </template>
+            <!-- 标记完成：机手+调度员+管理员 -->
             <el-button
-              v-if="row.status === 'PENDING'"
-              type="success" link size="small"
-              @click="handleApprove(row)"
-            >审批通过</el-button>
-            <el-button
-              v-if="row.status === 'PENDING'"
-              type="danger" link size="small"
-              @click="openRejectDialog(row)"
-            >拒绝</el-button>
-            <el-button
-              v-if="row.status === 'APPROVED' || row.status === 'WORKING'"
+              v-if="(row.status === 'APPROVED' || row.status === 'WORKING') && userStore.hasRole('ADMIN', 'DISPATCHER', 'OPERATOR')"
               type="primary" link size="small"
               @click="handleComplete(row)"
             >完成</el-button>
+            <!-- 拒绝原因展示 -->
+            <el-tooltip v-if="row.status === 'REJECTED' && row.rejectReason" :content="row.rejectReason" placement="top">
+              <el-button type="info" link size="small">原因</el-button>
+            </el-tooltip>
           </template>
         </el-table-column>
       </el-table>
@@ -80,9 +84,9 @@
             <el-option
               v-for="m in machineList"
               :key="m.id"
-              :label="`${m.machineName}(${m.machineNo})`"
+              :label="`${m.machineName}（${m.machineNo}）`"
               :value="m.id"
-              :disabled="m.status === 'SCRAPPED' || m.status === 'MAINTENANCE'"
+              :disabled="m.status === 'MAINTENANCE'"
             />
           </el-select>
         </el-form-item>
@@ -92,6 +96,7 @@
             <el-option label="播种" value="播种" />
             <el-option label="插秧" value="插秧" />
             <el-option label="收割" value="收割" />
+            <el-option label="植保" value="植保" />
             <el-option label="其他" value="其他" />
           </el-select>
         </el-form-item>
@@ -99,20 +104,10 @@
           <el-input v-model="form.workLocation" placeholder="请输入作业地点" />
         </el-form-item>
         <el-form-item label="开始时间" prop="startTime">
-          <el-date-picker
-            v-model="form.startTime"
-            type="datetime"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-            style="width:100%"
-          />
+          <el-date-picker v-model="form.startTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" style="width:100%" />
         </el-form-item>
         <el-form-item label="结束时间" prop="endTime">
-          <el-date-picker
-            v-model="form.endTime"
-            type="datetime"
-            value-format="YYYY-MM-DDTHH:mm:ss"
-            style="width:100%"
-          />
+          <el-date-picker v-model="form.endTime" type="datetime" value-format="YYYY-MM-DDTHH:mm:ss" style="width:100%" />
         </el-form-item>
         <el-form-item label="备注">
           <el-input v-model="form.remark" type="textarea" :rows="2" />
@@ -140,15 +135,14 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
-import {
-  getReservationPage, createReservation,
-  approveReservation, rejectReservation, completeReservation
-} from '@/api/reservation'
-import { getMachinePage } from '@/api/machine'
+import { getReservationPage, createReservation, approveReservation, rejectReservation, completeReservation } from '@/api/reservation'
+import { getAllMachines } from '@/api/machine'
+import { useUserStore } from '@/stores/user'
 
+const userStore = useUserStore()
 const loading = ref(false)
 const submitLoading = ref(false)
 const tableData = ref([])
@@ -161,10 +155,7 @@ const rejectId = ref(null)
 const formRef = ref(null)
 
 const query = reactive({ page: 1, size: 10, status: '' })
-const form = reactive({
-  machineId: null, workType: '', workLocation: '',
-  startTime: null, endTime: null, remark: ''
-})
+const form = reactive({ machineId: null, workType: '', workLocation: '', startTime: null, endTime: null, remark: '' })
 
 const formRules = {
   machineId: [{ required: true, message: '请选择农机', trigger: 'change' }],
@@ -184,11 +175,7 @@ const statusMap = {
 
 function getStatusLabel(s) { return statusMap[s]?.label || s }
 function getStatusType(s) { return statusMap[s]?.type || '' }
-
-function formatDateTime(dt) {
-  if (!dt) return ''
-  return dt.replace('T', ' ').slice(0, 16)
-}
+function formatDateTime(dt) { return dt ? String(dt).replace('T', ' ').slice(0, 16) : '' }
 
 async function loadData() {
   loading.value = true
@@ -199,23 +186,11 @@ async function loadData() {
   } finally { loading.value = false }
 }
 
-async function loadMachines() {
-  const res = await getMachinePage({ page: 1, size: 200 })
-  machineList.value = res.data?.records || []
-}
-
-function resetQuery() {
-  query.status = ''
-  query.page = 1
-  loadData()
-}
+function resetQuery() { query.status = ''; query.page = 1; loadData() }
 
 function openDialog() {
-  Object.assign(form, {
-    machineId: null, workType: '', workLocation: '',
-    startTime: null, endTime: null, remark: ''
-  })
-  loadMachines()
+  Object.assign(form, { machineId: null, workType: '', workLocation: '', startTime: null, endTime: null, remark: '' })
+  getAllMachines().then(res => { machineList.value = res.data || [] })
   dialogVisible.value = true
 }
 
@@ -224,7 +199,7 @@ async function handleSubmit() {
   submitLoading.value = true
   try {
     await createReservation(form)
-    ElMessage.success('预约提交成功，等待审批')
+    ElMessage.success('预约创建成功，等待审批')
     dialogVisible.value = false
     loadData()
   } finally { submitLoading.value = false }
@@ -238,17 +213,10 @@ async function handleApprove(row) {
   } catch {}
 }
 
-function openRejectDialog(row) {
-  rejectId.value = row.id
-  rejectReason.value = ''
-  rejectDialogVisible.value = true
-}
+function openRejectDialog(row) { rejectId.value = row.id; rejectReason.value = ''; rejectDialogVisible.value = true }
 
 async function confirmReject() {
-  if (!rejectReason.value.trim()) {
-    ElMessage.warning('请填写拒绝原因')
-    return
-  }
+  if (!rejectReason.value.trim()) { ElMessage.warning('请填写拒绝原因'); return }
   submitLoading.value = true
   try {
     await rejectReservation(rejectId.value, rejectReason.value)
@@ -266,7 +234,7 @@ async function handleComplete(row) {
   } catch {}
 }
 
-loadData()
+onMounted(loadData)
 </script>
 
 <style scoped>

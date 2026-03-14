@@ -1,11 +1,35 @@
 import { defineStore } from 'pinia'
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 import { login as loginApi, getUserInfo as getUserInfoApi } from '@/api/auth'
 import { getToken, setToken, removeToken } from '@/utils/auth'
+import { getUnreadCount } from '@/api/message'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(getToken() || '')
-  const userInfo = ref(null)
+  const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || 'null'))
+  const unreadCount = ref(0)
+
+  async function refreshUnreadCount() {
+    try {
+      const res = await getUnreadCount()
+      unreadCount.value = res.data || 0
+    } catch {}
+  }
+
+  // 当前角色编码
+  const roleCode = computed(() => userInfo.value?.roleCode || '')
+
+  // 角色判断辅助方法
+  const isAdmin        = computed(() => roleCode.value === 'ADMIN')
+  const isAssetManager = computed(() => roleCode.value === 'ASSET_MANAGER')
+  const isDispatcher   = computed(() => roleCode.value === 'DISPATCHER')
+  const isOperator     = computed(() => roleCode.value === 'OPERATOR')
+  const isViewer       = computed(() => roleCode.value === 'VIEWER')
+
+  /** 判断是否拥有指定角色之一 */
+  function hasRole(...roles) {
+    return roles.includes(roleCode.value)
+  }
 
   async function login(loginData) {
     const res = await loginApi(loginData)
@@ -17,6 +41,8 @@ export const useUserStore = defineStore('user', () => {
       realName: res.data.realName,
       roleCode: res.data.roleCode
     }
+    // 持久化 roleCode 供路由守卫使用
+    localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
     return res.data
   }
 
@@ -24,6 +50,7 @@ export const useUserStore = defineStore('user', () => {
     token.value = ''
     userInfo.value = null
     removeToken()
+    localStorage.removeItem('userInfo')
   }
 
   async function fetchUserInfo() {
@@ -35,8 +62,17 @@ export const useUserStore = defineStore('user', () => {
   return {
     token,
     userInfo,
+    unreadCount,
+    roleCode,
+    isAdmin,
+    isAssetManager,
+    isDispatcher,
+    isOperator,
+    isViewer,
+    hasRole,
     login,
     logout,
-    fetchUserInfo
+    fetchUserInfo,
+    refreshUnreadCount
   }
 })
