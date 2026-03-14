@@ -33,13 +33,14 @@ public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
         Page<MaintenanceAlert> pageObj = new Page<>(page, size);
         LambdaQueryWrapper<MaintenanceAlert> wrapper = new LambdaQueryWrapper<MaintenanceAlert>()
                 .eq(StringUtils.hasText(status), MaintenanceAlert::getStatus, status)
-                .orderByAsc(MaintenanceAlert::getStatus)
                 .orderByDesc(MaintenanceAlert::getCreateTime);
         IPage<MaintenanceAlert> result = maintenanceAlertMapper.selectPage(pageObj, wrapper);
         result.getRecords().forEach(a -> {
             if (a.getMachineId() != null) {
                 Machine machine = machineMapper.selectById(a.getMachineId());
-                if (machine != null) a.setMachineName(machine.getMachineName());
+                if (machine != null) {
+                    a.setMachineName(machine.getMachineName());
+                }
             }
         });
         return result;
@@ -50,13 +51,12 @@ public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
     public void handle(Long id, Map<String, Object> params) {
         MaintenanceAlert alert = maintenanceAlertMapper.selectById(id);
         if (alert == null) {
-            throw new BizException("预警不存在");
+            throw new BizException("Maintenance alert does not exist");
         }
         if ("HANDLED".equals(alert.getStatus())) {
-            throw new BizException("该预警已处理");
+            throw new BizException("This maintenance alert has already been handled");
         }
 
-        // 更新预警状态
         MaintenanceAlert update = new MaintenanceAlert();
         update.setId(id);
         update.setStatus("HANDLED");
@@ -66,7 +66,6 @@ public class MaintenanceAlertServiceImpl implements MaintenanceAlertService {
         }
         maintenanceAlertMapper.updateById(update);
 
-        // 如果同时需要创建维修记录
         if (params.containsKey("createRepair") && Boolean.TRUE.equals(params.get("createRepair"))) {
             RepairRecord repairRecord = new RepairRecord();
             repairRecord.setMachineId(alert.getMachineId());

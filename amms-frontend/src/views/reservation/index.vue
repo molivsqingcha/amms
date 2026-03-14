@@ -19,7 +19,7 @@
       <div>
         <!-- 仅调度员和管理员可创建预约 -->
         <el-button
-          v-if="userStore.hasRole('ADMIN', 'DISPATCHER')"
+          v-if="userStore.hasRole('DISPATCHER')"
           type="primary" :icon="Plus" @click="openDialog()"
         >新增预约</el-button>
       </div>
@@ -49,7 +49,7 @@
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <!-- 审批通过/拒绝：调度员+管理员 -->
-            <template v-if="userStore.hasRole('ADMIN', 'DISPATCHER')">
+            <template v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')">
               <el-button v-if="row.status === 'PENDING'" type="success" link size="small" @click="handleApprove(row)">审批通过</el-button>
               <el-button v-if="row.status === 'PENDING'" type="danger" link size="small" @click="openRejectDialog(row)">拒绝</el-button>
             </template>
