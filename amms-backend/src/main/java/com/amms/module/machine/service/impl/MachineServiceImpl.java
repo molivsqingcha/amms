@@ -122,8 +122,8 @@ public class MachineServiceImpl implements MachineService {
     }
 
     private String generateMachineNo() {
-        // 查询当前最大ID生成编号
-        Long count = machineMapper.selectCount(null);
-        return String.format("M%06d", count + 1);
+        // 查询当前最大 ID 生成编号（包括已删除的数据）
+        Long maxId = machineMapper.selectMaxId();
+        return String.format("M%06d", maxId == null ? 1 : maxId + 1);
     }
 }
