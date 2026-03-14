@@ -1,6 +1,6 @@
 package com.amms.utils;
 
-import cn.dev33.satoken.stp.SaSession;
+import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpUtil;
 
 /**

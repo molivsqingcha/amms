@@ -15,7 +15,7 @@ spring:
 
   data:
     redis:
-      host: localhost
+      host: 192.168.1.11
       port: 6379
       database: 0
       timeout: 10000ms
@@ -25,6 +25,7 @@ spring:
           max-wait: -1ms
           max-idle: 8
           min-idle: 0
+      password: 123456
 
   servlet:
     multipart:
@@ -54,6 +55,8 @@ minio:
 sa-token:
   # token名称（请求头/Cookie的key）
   token-name: Authorization
+  # token前缀，匹配 "Bearer xxx" 格式
+  token-prefix: Bearer
   # token有效期（秒），7天
   timeout: 604800
   # token最低活跃频率，-1表示不限制

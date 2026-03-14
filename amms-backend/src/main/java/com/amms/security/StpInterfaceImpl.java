@@ -1,6 +1,6 @@
 package com.amms.security;
 
-import cn.dev33.satoken.stp.SaSession;
+import cn.dev33.satoken.session.SaSession;
 import cn.dev33.satoken.stp.StpInterface;
 import cn.dev33.satoken.stp.StpUtil;
 import org.springframework.stereotype.Component;
