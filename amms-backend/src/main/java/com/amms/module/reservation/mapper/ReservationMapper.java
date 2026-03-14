@@ -20,4 +20,12 @@ public interface ReservationMapper extends BaseMapper<Reservation> {
             @Param("endTime") LocalDateTime endTime,
             @Param("excludeId") Long excludeId
     );
+
+    /**
+     * Returns approved reservations that can be selected for work record creation.
+     *
+     * @param operatorId operator user id; null means no operator filter
+     * @return approved reservations available for work records
+     */
+    List<Reservation> selectApprovedForWork(@Param("operatorId") Long operatorId);
 }

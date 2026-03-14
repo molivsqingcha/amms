@@ -217,4 +217,20 @@ public class ReservationServiceImpl implements ReservationService {
         enrichMachineName(list);
         return list;
     }
+
+    @Override
+    public List<Reservation> getApprovedForWork() {
+        Long operatorId = null;
+        if (SecurityUtil.isOperator()) {
+            operatorId = SecurityUtil.getCurrentUserId();
+            if (operatorId == null) {
+                throw new BizException("Current user is not available");
+            }
+        } else if (!SecurityUtil.hasAnyRole("ADMIN", "DISPATCHER")) {
+            return List.of();
+        }
+        List<Reservation> list = reservationMapper.selectApprovedForWork(operatorId);
+        enrichMachineName(list);
+        return list;
+    }
 }

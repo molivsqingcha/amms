@@ -27,3 +27,7 @@ export function completeReservation(id) {
 export function getBoard(date) {
   return request.get('/reservations/board', { params: { date } })
 }
+
+export function getEligibleReservationsForWork() {
+  return request.get('/reservations/eligible-for-work')
+}

@@ -21,4 +21,14 @@ public interface ReservationService {
     void complete(Long id);
 
     List<Reservation> getBoard(LocalDate date);
+
+    /**
+     * Returns reservations that can be used to create a work record.
+     * The result is filtered by current user role:
+     * ADMIN and DISPATCHER can access all approved reservations,
+     * OPERATOR can access approved reservations of assigned machines only.
+     *
+     * @return approved reservations available for work record creation
+     */
+    List<Reservation> getApprovedForWork();
 }
