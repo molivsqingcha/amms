@@ -55,7 +55,7 @@
             </template>
             <!-- 标记完成：机手+调度员+管理员 -->
             <el-button
-              v-if="(row.status === 'APPROVED' || row.status === 'WORKING') && userStore.hasRole('ADMIN', 'DISPATCHER', 'OPERATOR')"
+              v-if="row.status === 'WORKING' && userStore.hasRole('ADMIN', 'DISPATCHER', 'OPERATOR')"
               type="primary" link size="small"
               @click="handleComplete(row)"
             >完成</el-button>
@@ -157,12 +157,51 @@ const formRef = ref(null)
 const query = reactive({ page: 1, size: 10, status: '' })
 const form = reactive({ machineId: null, workType: '', workLocation: '', startTime: null, endTime: null, remark: '' })
 
+const validateStartTime = (_rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请选择开始时间'))
+    return
+  }
+  const start = new Date(value)
+  if (Number.isNaN(start.getTime())) {
+    callback(new Error('开始时间格式不正确'))
+    return
+  }
+  if (start.getTime() < Date.now()) {
+    callback(new Error('开始时间不能早于当前时间'))
+    return
+  }
+  callback()
+}
+
+const validateEndTime = (_rule, value, callback) => {
+  if (!value) {
+    callback(new Error('请选择结束时间'))
+    return
+  }
+  if (!form.startTime) {
+    callback()
+    return
+  }
+  const start = new Date(form.startTime)
+  const endTime = new Date(value)
+  if (Number.isNaN(start.getTime()) || Number.isNaN(endTime.getTime())) {
+    callback(new Error('时间格式不正确'))
+    return
+  }
+  if (endTime.getTime() <= start.getTime()) {
+    callback(new Error('结束时间必须晚于开始时间'))
+    return
+  }
+  callback()
+}
+
 const formRules = {
   machineId: [{ required: true, message: '请选择农机', trigger: 'change' }],
   workType: [{ required: true, message: '请选择作业类型', trigger: 'change' }],
   workLocation: [{ required: true, message: '请输入作业地点', trigger: 'blur' }],
-  startTime: [{ required: true, message: '请选择开始时间', trigger: 'change' }],
-  endTime: [{ required: true, message: '请选择结束时间', trigger: 'change' }]
+  startTime: [{ validator: validateStartTime, trigger: 'change' }],
+  endTime: [{ validator: validateEndTime, trigger: 'change' }]
 }
 
 const statusMap = {

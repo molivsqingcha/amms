@@ -10,6 +10,10 @@ export const useUserStore = defineStore('user', () => {
   const unreadCount = ref(0)
 
   async function refreshUnreadCount() {
+    if (!token.value) {
+      unreadCount.value = 0
+      return
+    }
     try {
       const res = await getUnreadCount()
       unreadCount.value = res.data || 0
@@ -50,6 +54,7 @@ export const useUserStore = defineStore('user', () => {
 
   function logout() {
     token.value = ''
+    unreadCount.value = 0
     userInfo.value = null
     removeToken()
     localStorage.removeItem('userInfo')
