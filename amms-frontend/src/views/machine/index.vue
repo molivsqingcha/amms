@@ -139,6 +139,25 @@
               <el-input-number v-model="form.maintainThreshold" :min="1" :disabled="viewOnly" style="width:100%" />
             </el-form-item>
           </el-col>
+          <el-col :span="12">
+            <el-form-item label="操作员">
+              <el-select
+                v-model="form.operatorId"
+                placeholder="未指定时允许全部操作员"
+                :disabled="viewOnly"
+                clearable
+                filterable
+                style="width:100%"
+              >
+                <el-option
+                  v-for="operator in operatorOptions"
+                  :key="operator.id"
+                  :label="operator.realName || operator.username"
+                  :value="operator.id"
+                />
+              </el-select>
+            </el-form-item>
+          </el-col>
           <el-col :span="24">
             <el-form-item label="农机图片">
               <el-upload
@@ -193,7 +212,7 @@
 import { ref, reactive, computed } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus, Upload, Picture } from '@element-plus/icons-vue'
-import { getMachinePage, getMachineById, createMachine, updateMachine, scrapMachine, deleteMachine, uploadMachineImage } from '@/api/machine'
+import { getMachinePage, getMachineById, createMachine, updateMachine, scrapMachine, deleteMachine, uploadMachineImage, getOperatorOptions } from '@/api/machine'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
@@ -209,6 +228,7 @@ const viewOnly = ref(false)
 const scrapReason = ref('')
 const scrapId = ref(null)
 const formRef = ref(null)
+const operatorOptions = ref([])
 
 const query = reactive({
   page: 1,
@@ -226,6 +246,7 @@ const form = reactive({
   purchaseDate: null,
   maintainThreshold: 200,
   imageUrl: '',
+  operatorId: null,
   remark: ''
 })
 
@@ -249,6 +270,15 @@ const statusConfig = {
 
 function getMachineStatusLabel(status) { return statusConfig[status]?.label || status }
 function getMachineStatusType(status) { return statusConfig[status]?.type || '' }
+
+async function loadOperatorOptions() {
+  try {
+    const res = await getOperatorOptions()
+    operatorOptions.value = res.data || []
+  } catch {
+    operatorOptions.value = []
+  }
+}
 
 async function loadData() {
   loading.value = true
@@ -280,14 +310,16 @@ function openDialog(row = null, isView = false) {
       purchaseDate: row.purchaseDate,
       maintainThreshold: row.maintainThreshold || 200,
       imageUrl: row.imageUrl || '',
+      operatorId: row.operatorId || null,
       remark: row.remark || ''
     })
   } else {
     Object.assign(form, {
       id: null, machineName: '', machineType: '', brand: '',
-      model: '', purchaseDate: null, maintainThreshold: 200, imageUrl: '', remark: ''
+      model: '', purchaseDate: null, maintainThreshold: 200, imageUrl: '', operatorId: null, remark: ''
     })
   }
+  loadOperatorOptions()
   dialogVisible.value = true
 }
 
@@ -348,6 +380,7 @@ async function confirmScrap() {
 }
 
 loadData()
+loadOperatorOptions()
 </script>
 
 <style scoped>

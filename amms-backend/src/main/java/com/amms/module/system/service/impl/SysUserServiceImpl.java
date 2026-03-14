@@ -129,6 +129,11 @@ public class SysUserServiceImpl implements SysUserService {
     }
 
     @Override
+    public List<SysUser> getOperators() {
+        return sysUserMapper.selectOperators();
+    }
+
+    @Override
     public String uploadAvatarImage(MultipartFile file) {
         if (file.isEmpty()) throw new BizException("上传文件不能为空");
         String contentType = file.getContentType();

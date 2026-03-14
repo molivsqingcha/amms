@@ -80,13 +80,13 @@ public class ReservationServiceImpl implements ReservationService {
         }
 
         if (reservation.getStartTime() == null || reservation.getEndTime() == null) {
-            throw new BizException("预约时间不能为空");
+            throw new BizException("Reservation time is required");
         }
         if (!reservation.getEndTime().isAfter(reservation.getStartTime())) {
-            throw new BizException("结束时间必须晚于开始时间");
+            throw new BizException("End time must be after start time");
         }
         if (reservation.getStartTime().isBefore(LocalDateTime.now())) {
-            throw new BizException("开始时间不能早于当前时间");
+            throw new BizException("Start time cannot be earlier than now");
         }
 
         List<Reservation> conflicts = reservationMapper.selectConflict(
@@ -107,8 +107,8 @@ public class ReservationServiceImpl implements ReservationService {
 
         sysMessageService.sendMessage(
                 1L,
-                "New reservation request",
-                "Farmer[ID:" + currentUserId + "] submitted a reservation for machine[" + machine.getMachineName() + "]",
+                "新的预约申请",
+                "农户 [ID:" + currentUserId + "] 提交了农机 [" + machine.getMachineName() + "] 的预约",
                 "RESERVATION",
                 reservation.getId()
         );
@@ -121,7 +121,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (reservation == null) {
             throw new BizException("Reservation does not exist");
         }
-        assertTransition(reservation.getStatus(), ReservationStatus.APPROVED, "Only pending reservations can be approved");
+        assertTransition(reservation.getStatus(), ReservationStatus.APPROVED, "只有待批准的预约才能被批准");
 
         List<Reservation> conflicts = reservationMapper.selectConflict(
                 reservation.getMachineId(),
@@ -130,7 +130,7 @@ public class ReservationServiceImpl implements ReservationService {
                 id
         );
         if (!conflicts.isEmpty()) {
-            throw new BizException("Another approved reservation already exists in this time range");
+            throw new BizException("该时间段内已存在其他已批准的预约");
         }
 
         Reservation update = new Reservation();
@@ -140,8 +140,8 @@ public class ReservationServiceImpl implements ReservationService {
 
         sysMessageService.sendMessage(
                 reservation.getFarmerId(),
-                "Reservation approved",
-                "Your reservation has been approved",
+                "预约已批准",
+                "您的预约已获批准",
                 "RESERVATION",
                 id
         );
@@ -154,7 +154,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (reservation == null) {
             throw new BizException("Reservation does not exist");
         }
-        assertTransition(reservation.getStatus(), ReservationStatus.REJECTED, "Only pending reservations can be rejected");
+        assertTransition(reservation.getStatus(), ReservationStatus.REJECTED, "只有待批准的预约才能被拒绝");
 
         Reservation update = new Reservation();
         update.setId(id);
@@ -164,8 +164,8 @@ public class ReservationServiceImpl implements ReservationService {
 
         sysMessageService.sendMessage(
                 reservation.getFarmerId(),
-                "Reservation rejected",
-                "Your reservation has been rejected. Reason: " + reason,
+                "预约已拒绝",
+                "您的预约已被拒绝。原因：" + reason,
                 "RESERVATION",
                 id
         );
@@ -178,17 +178,27 @@ public class ReservationServiceImpl implements ReservationService {
         if (reservation == null) {
             throw new BizException("Reservation does not exist");
         }
-        assertTransition(reservation.getStatus(), ReservationStatus.COMPLETED, "Only working reservations can be completed");
+        assertTransition(reservation.getStatus(), ReservationStatus.COMPLETED, "只有作业中的预约才能完成");
+
+        Machine machine = machineMapper.selectById(reservation.getMachineId());
+        if (machine == null) {
+            throw new BizException("Machine does not exist");
+        }
+        if (SecurityUtil.isOperator()) {
+            Long currentUserId = SecurityUtil.getCurrentUserId();
+            if (currentUserId == null) {
+                throw new BizException("当前用户不可用");
+            }
+            if (machine.getOperatorId() != null && !currentUserId.equals(machine.getOperatorId())) {
+                throw new BizException("只有分配的操作员才能完成此预约");
+            }
+        }
 
         Reservation update = new Reservation();
         update.setId(id);
         update.setStatus(ReservationStatus.COMPLETED.code());
         reservationMapper.updateById(update);
 
-        Machine machine = machineMapper.selectById(reservation.getMachineId());
-        if (machine == null) {
-            throw new BizException("Machine does not exist");
-        }
         if (!"SCRAPPED".equals(machine.getStatus()) && !"MAINTENANCE".equals(machine.getStatus())) {
             Machine machineUpdate = new Machine();
             machineUpdate.setId(machine.getId());
@@ -224,7 +234,7 @@ public class ReservationServiceImpl implements ReservationService {
         if (SecurityUtil.isOperator()) {
             operatorId = SecurityUtil.getCurrentUserId();
             if (operatorId == null) {
-                throw new BizException("Current user is not available");
+                throw new BizException("当前用户不可用");
             }
         } else if (!SecurityUtil.hasAnyRole("ADMIN", "DISPATCHER")) {
             return List.of();

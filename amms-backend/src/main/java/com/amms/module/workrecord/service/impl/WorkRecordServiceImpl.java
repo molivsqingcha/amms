@@ -75,8 +75,8 @@ public class WorkRecordServiceImpl implements WorkRecordService {
             if (currentUserId == null) {
                 throw new BizException("Current user is not available");
             }
-            if (machine.getOperatorId() == null || !currentUserId.equals(machine.getOperatorId())) {
-                throw new BizException("Operators can only submit records for assigned machines");
+            if (machine.getOperatorId() != null && !currentUserId.equals(machine.getOperatorId())) {
+                throw new BizException("Only the assigned operator can submit records for this machine");
             }
         }
 
@@ -130,9 +130,9 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                 alert.setAlertType("HOUR_THRESHOLD");
                 alert.setTriggerHours(newTotalHours);
                 alert.setStatus("PENDING");
-                alert.setRemark("Total work hours exceeded " + threshold + ", maintenance is required");
+                alert.setRemark("累计工时已超过 " + threshold + " 小时，需要进行维护");
                 maintenanceAlertMapper.insert(alert);
-                log.info("Machine [{}] total hours {} exceeded threshold {}, maintenance alert created",
+                log.info("农机 [{}] 累计工时 {} 已超过阈值 {} 小时，已创建维护警报",
                         machine.getMachineName(), newTotalHours, threshold);
             }
         }

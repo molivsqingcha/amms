@@ -21,7 +21,7 @@
           AND r.status = 'APPROVED'
           AND w.id IS NULL
         <if test="operatorId != null">
-            AND m.operator_id = #{operatorId}
+            AND (m.operator_id IS NULL OR m.operator_id = #{operatorId})
         </if>
         ORDER BY r.start_time ASC, r.id DESC
     </select>

@@ -7,8 +7,17 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.util.List;
+
 @Mapper
 public interface SysUserMapper extends BaseMapper<SysUser> {
 
     IPage<UserVO> selectPageWithRole(IPage<UserVO> page, @Param("username") String username);
+
+    /**
+     * Returns active users that have OPERATOR role.
+     *
+     * @return operator users
+     */
+    List<SysUser> selectOperators();
 }

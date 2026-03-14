@@ -35,3 +35,7 @@ export function uploadMachineImage(file) {
     headers: { 'Content-Type': 'multipart/form-data' }
   })
 }
+
+export function getOperatorOptions() {
+  return request.get('/system/users/operators')
+}
