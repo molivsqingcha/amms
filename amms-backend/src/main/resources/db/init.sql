@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS sys_user (
     password     VARCHAR(100) NOT NULL COMMENT '密码（BCrypt加密）',
     real_name    VARCHAR(50)  COMMENT '真实姓名',
     phone        VARCHAR(20)  COMMENT '手机号',
-    avatar       VARCHAR(255) COMMENT '头像URL',
+    avatar       VARCHAR(2000) COMMENT '头像URL',
     status       TINYINT      NOT NULL DEFAULT 1 COMMENT '状态:1-启用 0-禁用',
     create_time  DATETIME     COMMENT '创建时间',
     update_time  DATETIME     COMMENT '更新时间',
