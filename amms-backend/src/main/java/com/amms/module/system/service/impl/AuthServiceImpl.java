@@ -12,12 +12,15 @@ import com.amms.module.system.mapper.SysRoleMapper;
 import com.amms.module.system.mapper.SysUserMapper;
 import com.amms.module.system.mapper.SysUserRoleMapper;
 import com.amms.module.system.service.AuthService;
+import com.amms.security.StpInterfaceImpl;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +30,7 @@ public class AuthServiceImpl implements AuthService {
     private final SysRoleMapper sysRoleMapper;
     private final SysUserRoleMapper sysUserRoleMapper;
     private final PasswordEncoder passwordEncoder;
+    private final StpInterfaceImpl stpInterfaceImpl;
 
     @Override
     public LoginResponse login(LoginRequest request) {
@@ -50,23 +54,20 @@ public class AuthServiceImpl implements AuthService {
             throw new BizException("用户名或密码错误");
         }
 
-        // 3. 获取角色
+        // 3. 获取用户角色（支持多角色）
         String roleCode = "OPERATOR";
-        SysUserRole userRole = sysUserRoleMapper.selectOne(
-                new LambdaQueryWrapper<SysUserRole>()
-                        .eq(SysUserRole::getUserId, user.getId())
-        );
-        if (userRole != null) {
-            SysRole role = sysRoleMapper.selectById(userRole.getRoleId());
-            if (role != null) {
-                roleCode = role.getRoleCode();
-            }
+        List<SysRole> roles = sysRoleMapper.selectRolesByUserId(user.getId());
+        if (!roles.isEmpty()) {
+            roleCode = roles.get(0).getRoleCode(); // 第一个角色作为主要角色（向后兼容）
         }
 
         // 4. Sa-Token 登录，userId 作为 loginId
         StpUtil.login(user.getId());
-        StpUtil.getSession().set("roleCode", roleCode);
+        StpUtil.getSession().set("roleCode", roleCode); // 兼容旧代码
         StpUtil.getSession().set("username", user.getUsername());
+
+        // 5. 加载用户角色和权限到Session
+        stpInterfaceImpl.loadUserPermission(user.getId());
 
         String token = StpUtil.getTokenValue();
 

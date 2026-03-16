@@ -157,6 +157,7 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus, Upload, UserFilled } from '@element-plus/icons-vue'
 import request from '@/api/request'
 import { uploadAvatarForUser, uploadAvatarImage } from '@/api/auth'
+import { getAllRoles } from '@/api/role'
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -187,7 +188,7 @@ async function loadData() {
 }
 
 async function loadRoles() {
-  const res = await request.get('/system/users/roles')
+  const res = await getAllRoles()
   roleOptions.value = res.data || []
 }
 

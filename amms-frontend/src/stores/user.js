@@ -3,11 +3,13 @@ import { ref, computed } from 'vue'
 import { login as loginApi, getUserInfo as getUserInfoApi } from '@/api/auth'
 import { getToken, setToken, removeToken } from '@/utils/auth'
 import { getUnreadCount } from '@/api/message'
+import { getMyMenus } from '@/api/resource'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(getToken() || '')
   const userInfo = ref(JSON.parse(localStorage.getItem('userInfo') || 'null'))
   const unreadCount = ref(0)
+  const menus = ref(JSON.parse(localStorage.getItem('menus') || '[]'))
 
   async function refreshUnreadCount() {
     if (!token.value) {
@@ -38,6 +40,16 @@ export const useUserStore = defineStore('user', () => {
     return roles.includes(roleCode.value)
   }
 
+  async function fetchMenus() {
+    try {
+      const res = await getMyMenus()
+      menus.value = res.data || []
+      localStorage.setItem('menus', JSON.stringify(menus.value))
+    } catch {
+      menus.value = []
+    }
+  }
+
   async function login(loginData) {
     const res = await loginApi(loginData)
     token.value = res.data.token
@@ -50,7 +62,7 @@ export const useUserStore = defineStore('user', () => {
     }
     localStorage.setItem('userInfo', JSON.stringify(userInfo.value))
     try {
-      await fetchUserInfo()
+      await Promise.all([fetchUserInfo(), fetchMenus()])
     } catch {}
     return res.data
   }
@@ -59,8 +71,10 @@ export const useUserStore = defineStore('user', () => {
     token.value = ''
     unreadCount.value = 0
     userInfo.value = null
+    menus.value = []
     removeToken()
     localStorage.removeItem('userInfo')
+    localStorage.removeItem('menus')
   }
 
   async function fetchUserInfo() {
@@ -74,6 +88,7 @@ export const useUserStore = defineStore('user', () => {
     token,
     userInfo,
     unreadCount,
+    menus,
     roleCode,
     isAdmin,
     isAssetManager,
@@ -84,6 +99,7 @@ export const useUserStore = defineStore('user', () => {
     login,
     logout,
     fetchUserInfo,
+    fetchMenus,
     refreshUnreadCount
   }
 })

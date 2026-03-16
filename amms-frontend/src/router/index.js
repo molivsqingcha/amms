@@ -75,6 +75,18 @@ const routes = [
         meta: { title: '用户管理', icon: 'User', roles: ['ADMIN'] }
       },
       {
+        path: 'system/roles',
+        name: 'SystemRole',
+        component: () => import('@/views/system/role/index.vue'),
+        meta: { title: '角色管理', icon: 'Avatar', roles: ['ADMIN'] }
+      },
+      {
+        path: 'system/resources',
+        name: 'SystemResource',
+        component: () => import('@/views/system/resource/index.vue'),
+        meta: { title: '资源管理', icon: 'Menu', roles: ['ADMIN'] }
+      },
+      {
         path: 'system/dicts',
         name: 'SystemDict',
         component: () => import('@/views/system/dict/index.vue'),

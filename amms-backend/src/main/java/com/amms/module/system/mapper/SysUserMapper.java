@@ -20,4 +20,6 @@ public interface SysUserMapper extends BaseMapper<SysUser> {
      * @return operator users
      */
     List<SysUser> selectOperators();
+
+    List<SysUser> selectUsersByRoleCodes(@Param("roleCodes") List<String> roleCodes);
 }
