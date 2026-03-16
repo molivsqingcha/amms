@@ -10,6 +10,9 @@ import com.amms.module.reservation.enums.ReservationStateMachine;
 import com.amms.module.reservation.enums.ReservationStatus;
 import com.amms.module.reservation.mapper.ReservationMapper;
 import com.amms.module.workrecord.entity.WorkRecord;
+import com.amms.module.system.entity.SysUser;
+import com.amms.module.system.mapper.SysUserMapper;
+import com.amms.module.system.service.SysMessageService;
 import com.amms.module.workrecord.mapper.WorkRecordMapper;
 import com.amms.module.workrecord.service.WorkRecordService;
 import com.amms.utils.SecurityUtil;
@@ -26,6 +29,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +44,8 @@ public class WorkRecordServiceImpl implements WorkRecordService {
     private final MachineMapper machineMapper;
     private final MaintenanceAlertMapper maintenanceAlertMapper;
     private final ReservationMapper reservationMapper;
+    private final SysUserMapper sysUserMapper;
+    private final SysMessageService sysMessageService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -134,6 +140,16 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                 maintenanceAlertMapper.insert(alert);
                 log.info("农机[{}]累计工时{}已超过阈值{}小时，已创建维护预警",
                         machine.getMachineName(), newTotalHours, threshold);
+
+                // 通知 ADMIN 和 ASSET_MANAGER
+                String title = "维护预警：" + machine.getMachineName();
+                String content = "农机【" + machine.getMachineName() + "】（编号：" + machine.getMachineNo()
+                        + "）累计工时已达 " + newTotalHours + " 小时，超过维护阈值 " + threshold + " 小时，请及时安排维护。";
+                List<SysUser> admins = sysUserMapper.selectUsersByRoleCodes(
+                        Arrays.asList("ADMIN", "ASSET_MANAGER"));
+                for (SysUser user : admins) {
+                    sysMessageService.sendMessage(user.getId(), title, content, "MAINTENANCE_ALERT", alert.getId());
+                }
             }
         }
     }

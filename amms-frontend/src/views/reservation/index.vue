@@ -136,7 +136,7 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
 import { getReservationPage, createReservation, approveReservation, rejectReservation, completeReservation } from '@/api/reservation'
 import { getAllMachines } from '@/api/machine'
@@ -281,6 +281,7 @@ async function confirmReject() {
 
 async function handleComplete(row) {
   try {
+    await ElMessageBox.confirm('确认将该预约标记为完成？', '提示', { type: 'warning' })
     await completeReservation(row.id)
     ElMessage.success('已标记为完成')
     loadData()

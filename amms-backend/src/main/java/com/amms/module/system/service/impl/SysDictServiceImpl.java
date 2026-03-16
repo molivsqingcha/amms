@@ -21,7 +21,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class SysDictServiceImpl implements SysDictService {
 
-    private static final Set<String> ALLOWED_DICT_TYPES = Set.of("MACHINE_TYPE", "WORK_TYPE");
+    private static final Set<String> ALLOWED_DICT_TYPES = Set.of("MACHINE_TYPE", "WORK_TYPE", "PARTS_UNIT");
 
     private final SysDictItemMapper sysDictItemMapper;
 
