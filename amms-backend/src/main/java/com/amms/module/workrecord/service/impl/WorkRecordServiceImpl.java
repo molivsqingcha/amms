@@ -10,6 +10,9 @@ import com.amms.module.reservation.enums.ReservationStateMachine;
 import com.amms.module.reservation.enums.ReservationStatus;
 import com.amms.module.reservation.mapper.ReservationMapper;
 import com.amms.module.workrecord.entity.WorkRecord;
+import com.amms.module.system.entity.SysUser;
+import com.amms.module.system.mapper.SysUserMapper;
+import com.amms.module.system.service.SysMessageService;
 import com.amms.module.workrecord.mapper.WorkRecordMapper;
 import com.amms.module.workrecord.service.WorkRecordService;
 import com.amms.utils.SecurityUtil;
@@ -26,6 +29,7 @@ import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -40,21 +44,23 @@ public class WorkRecordServiceImpl implements WorkRecordService {
     private final MachineMapper machineMapper;
     private final MaintenanceAlertMapper maintenanceAlertMapper;
     private final ReservationMapper reservationMapper;
+    private final SysUserMapper sysUserMapper;
+    private final SysMessageService sysMessageService;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(WorkRecord workRecord) {
         if (workRecord.getReservationId() == null) {
-            throw new BizException("Reservation ID is required");
+            throw new BizException("预约ID不能为空");
         }
 
         Reservation reservation = reservationMapper.selectById(workRecord.getReservationId());
         if (reservation == null) {
-            throw new BizException("Reservation does not exist");
+            throw new BizException("预约记录不存在");
         }
         ReservationStatus currentStatus = ReservationStateMachine.parse(reservation.getStatus());
         if (!ReservationStateMachine.canTransition(currentStatus, ReservationStatus.WORKING)) {
-            throw new BizException("Only approved reservations can create work records");
+            throw new BizException("只有已批准的预约才能创建作业记录");
         }
 
         Long existingRecordCount = workRecordMapper.selectCount(
@@ -62,28 +68,28 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                         .eq(WorkRecord::getReservationId, reservation.getId())
         );
         if (existingRecordCount > 0) {
-            throw new BizException("A work record already exists for this reservation");
+            throw new BizException("该预约已存在作业记录");
         }
 
         Machine machine = machineMapper.selectById(reservation.getMachineId());
         if (machine == null) {
-            throw new BizException("Machine does not exist");
+            throw new BizException("农机不存在");
         }
 
         Long currentUserId = SecurityUtil.getCurrentUserId();
         if (SecurityUtil.isOperator()) {
             if (currentUserId == null) {
-                throw new BizException("Current user is not available");
+                throw new BizException("当前用户不可用");
             }
-            if (machine.getOperatorId() == null || !currentUserId.equals(machine.getOperatorId())) {
-                throw new BizException("Operators can only submit records for assigned machines");
+            if (machine.getOperatorId() != null && !currentUserId.equals(machine.getOperatorId())) {
+                throw new BizException("操作员只能为分配的农机提交记录");
             }
         }
 
         if (workRecord.getActualStart() != null
                 && workRecord.getActualEnd() != null
                 && !workRecord.getActualEnd().isAfter(workRecord.getActualStart())) {
-            throw new BizException("Actual end time must be after actual start time");
+            throw new BizException("实际结束时间必须晚于实际开始时间");
         }
 
         workRecord.setMachineId(reservation.getMachineId());
@@ -130,10 +136,20 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                 alert.setAlertType("HOUR_THRESHOLD");
                 alert.setTriggerHours(newTotalHours);
                 alert.setStatus("PENDING");
-                alert.setRemark("Total work hours exceeded " + threshold + ", maintenance is required");
+                alert.setRemark("累计工时已超过" + threshold + "小时，需要进行维护");
                 maintenanceAlertMapper.insert(alert);
-                log.info("Machine [{}] total hours {} exceeded threshold {}, maintenance alert created",
+                log.info("农机[{}]累计工时{}已超过阈值{}小时，已创建维护预警",
                         machine.getMachineName(), newTotalHours, threshold);
+
+                // 通知 ADMIN 和 ASSET_MANAGER
+                String title = "维护预警：" + machine.getMachineName();
+                String content = "农机【" + machine.getMachineName() + "】（编号：" + machine.getMachineNo()
+                        + "）累计工时已达 " + newTotalHours + " 小时，超过维护阈值 " + threshold + " 小时，请及时安排维护。";
+                List<SysUser> admins = sysUserMapper.selectUsersByRoleCodes(
+                        Arrays.asList("ADMIN", "ASSET_MANAGER"));
+                for (SysUser user : admins) {
+                    sysMessageService.sendMessage(user.getId(), title, content, "MAINTENANCE_ALERT", alert.getId());
+                }
             }
         }
     }

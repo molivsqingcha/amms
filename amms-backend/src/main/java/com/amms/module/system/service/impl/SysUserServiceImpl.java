@@ -11,6 +11,7 @@ import com.amms.module.system.entity.SysUserRole;
 import com.amms.module.system.mapper.SysRoleMapper;
 import com.amms.module.system.mapper.SysUserMapper;
 import com.amms.module.system.mapper.SysUserRoleMapper;
+import com.amms.module.system.service.SysRoleService;
 import com.amms.module.system.service.SysUserService;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
@@ -33,6 +34,7 @@ public class SysUserServiceImpl implements SysUserService {
     private final SysUserRoleMapper sysUserRoleMapper;
     private final PasswordEncoder passwordEncoder;
     private final MinioUtil minioUtil;
+    private final SysRoleService sysRoleService;
 
     @Override
     public IPage<UserVO> getUserList(Integer page, Integer size, String username) {
@@ -125,7 +127,12 @@ public class SysUserServiceImpl implements SysUserService {
 
     @Override
     public List<SysRole> getRoleList() {
-        return sysRoleMapper.selectList(null);
+        return sysRoleService.getAllRoles();
+    }
+
+    @Override
+    public List<SysUser> getOperators() {
+        return sysUserMapper.selectOperators();
     }
 
     @Override

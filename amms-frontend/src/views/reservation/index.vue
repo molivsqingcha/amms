@@ -19,7 +19,7 @@
       <div>
         <!-- 仅调度员和管理员可创建预约 -->
         <el-button
-          v-if="userStore.hasRole('ADMIN', 'DISPATCHER')"
+          v-if="userStore.hasRole('DISPATCHER')"
           type="primary" :icon="Plus" @click="openDialog()"
         >新增预约</el-button>
       </div>
@@ -49,7 +49,7 @@
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <!-- 审批通过/拒绝：调度员+管理员 -->
-            <template v-if="userStore.hasRole('ADMIN', 'DISPATCHER')">
+            <template v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')">
               <el-button v-if="row.status === 'PENDING'" type="success" link size="small" @click="handleApprove(row)">审批通过</el-button>
               <el-button v-if="row.status === 'PENDING'" type="danger" link size="small" @click="openRejectDialog(row)">拒绝</el-button>
             </template>
@@ -92,12 +92,12 @@
         </el-form-item>
         <el-form-item label="作业类型" prop="workType">
           <el-select v-model="form.workType" placeholder="请选择" style="width:100%">
-            <el-option label="耕地" value="耕地" />
-            <el-option label="播种" value="播种" />
-            <el-option label="插秧" value="插秧" />
-            <el-option label="收割" value="收割" />
-            <el-option label="植保" value="植保" />
-            <el-option label="其他" value="其他" />
+            <el-option
+              v-for="item in workTypeOptions"
+              :key="item"
+              :label="item"
+              :value="item"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="作业地点" prop="workLocation">
@@ -136,10 +136,11 @@
 
 <script setup>
 import { ref, reactive, onMounted } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
 import { getReservationPage, createReservation, approveReservation, rejectReservation, completeReservation } from '@/api/reservation'
 import { getAllMachines } from '@/api/machine'
+import { getDictOptions } from '@/api/dict'
 import { useUserStore } from '@/stores/user'
 
 const userStore = useUserStore()
@@ -148,6 +149,8 @@ const submitLoading = ref(false)
 const tableData = ref([])
 const total = ref(0)
 const machineList = ref([])
+const workTypeOptions = ref([])
+const defaultWorkTypeOptions = ['耕地', '播种', '插秧', '收割', '植保', '其他']
 const dialogVisible = ref(false)
 const rejectDialogVisible = ref(false)
 const rejectReason = ref('')
@@ -227,9 +230,20 @@ async function loadData() {
 
 function resetQuery() { query.status = ''; query.page = 1; loadData() }
 
+async function loadWorkTypeOptions() {
+  try {
+    const res = await getDictOptions('WORK_TYPE')
+    const values = (res.data || []).map(item => item.itemValue).filter(Boolean)
+    workTypeOptions.value = values.length > 0 ? values : defaultWorkTypeOptions
+  } catch {
+    workTypeOptions.value = defaultWorkTypeOptions
+  }
+}
+
 function openDialog() {
   Object.assign(form, { machineId: null, workType: '', workLocation: '', startTime: null, endTime: null, remark: '' })
   getAllMachines().then(res => { machineList.value = res.data || [] })
+  loadWorkTypeOptions()
   dialogVisible.value = true
 }
 
@@ -267,13 +281,17 @@ async function confirmReject() {
 
 async function handleComplete(row) {
   try {
+    await ElMessageBox.confirm('确认将该预约标记为完成？', '提示', { type: 'warning' })
     await completeReservation(row.id)
     ElMessage.success('已标记为完成')
     loadData()
   } catch {}
 }
 
-onMounted(loadData)
+onMounted(() => {
+  loadData()
+  loadWorkTypeOptions()
+})
 </script>
 
 <style scoped>

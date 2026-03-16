@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amms.module.system.mapper.SysRoleResourceMapper">
+
+    <!-- 批量插入角色资源关系 -->
+    <insert id="insertBatch" parameterType="java.util.List">
+        INSERT INTO sys_role_resource (role_id, resource_id, create_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.roleId}, #{item.resourceId}, NOW())
+        </foreach>
+    </insert>
+
+    <!-- 根据角色ID删除资源关联 -->
+    <delete id="deleteByRoleId">
+        DELETE FROM sys_role_resource
+        WHERE role_id = #{roleId}
+    </delete>
+
+    <!-- 根据资源ID删除角色关联 -->
+    <delete id="deleteByResourceId">
+        DELETE FROM sys_role_resource
+        WHERE resource_id = #{resourceId}
+    </delete>
+
+    <!-- 根据角色ID和资源ID列表删除关联 -->
+    <delete id="deleteByRoleIdAndResourceIds">
+        DELETE FROM sys_role_resource
+        WHERE role_id = #{roleId}
+        AND resource_id IN
+        <foreach collection="resourceIds" item="resourceId" open="(" separator="," close=")">
+            #{resourceId}
+        </foreach>
+    </delete>
+
+    <!-- 查询角色拥有的资源ID列表 -->
+    <select id="selectResourceIdsByRoleId" resultType="java.lang.Long">
+        SELECT resource_id
+        FROM sys_role_resource
+        WHERE role_id = #{roleId}
+    </select>
+
+    <!-- 查询资源被哪些角色拥有 -->
+    <select id="selectRoleIdsByResourceId" resultType="java.lang.Long">
+        SELECT role_id
+        FROM sys_role_resource
+        WHERE resource_id = #{resourceId}
+    </select>
+
+</mapper>

@@ -40,7 +40,8 @@ public class MachineServiceImpl implements MachineService {
                 new LambdaQueryWrapper<Machine>()
                         .eq(Machine::getDeleted, 0)
                         .ne(Machine::getStatus, "SCRAPPED")
-                        .orderByAsc(Machine::getMachineNo)
+                        .orderByDesc(Machine::getCreateTime)
+                        .orderByDesc(Machine::getId)
         );
     }
 

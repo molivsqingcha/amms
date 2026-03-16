@@ -36,12 +36,12 @@ public final class ReservationStateMachine {
      */
     public static ReservationStatus parse(String rawStatus) {
         if (rawStatus == null || rawStatus.isBlank()) {
-            throw new BizException("Reservation status is missing");
+            throw new BizException("预约状态不能为空");
         }
         try {
             return ReservationStatus.valueOf(rawStatus);
         } catch (IllegalArgumentException ex) {
-            throw new BizException("Unsupported reservation status: " + rawStatus);
+            throw new BizException("不支持的预约状态：" + rawStatus);
         }
     }
 
@@ -65,7 +65,7 @@ public final class ReservationStateMachine {
      */
     public static void assertTransition(ReservationStatus current, ReservationStatus target) {
         if (!canTransition(current, target)) {
-            throw new BizException("Invalid reservation transition: " + current.code() + " -> " + target.code());
+            throw new BizException("无效的预约状态转换：" + current.code() + " -> " + target.code());
         }
     }
 }

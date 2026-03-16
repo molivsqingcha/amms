@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.amms.module.system.mapper.SysResourceMapper">
+
+    <!-- 查询资源树 -->
+    <select id="selectResourceTree" resultType="com.amms.module.system.entity.SysResource">
+        SELECT *
+        FROM sys_resource
+        WHERE deleted = 0
+          AND status = 1
+        ORDER BY parent_id, sort
+    </select>
+
+    <!-- 查询子资源列表 -->
+    <select id="selectChildrenByParentId" resultType="com.amms.module.system.entity.SysResource">
+        SELECT *
+        FROM sys_resource
+        WHERE deleted = 0
+          AND status = 1
+          AND parent_id = #{parentId}
+        ORDER BY sort
+    </select>
+
+    <!-- 查询用户拥有的资源列表（去重） -->
+    <select id="selectResourcesByUserId" resultType="com.amms.module.system.entity.SysResource">
+        SELECT DISTINCT r.*
+        FROM sys_resource r
+                 INNER JOIN sys_role_resource rr ON r.id = rr.resource_id
+                 INNER JOIN sys_user_role ur ON rr.role_id = ur.role_id
+        WHERE ur.user_id = #{userId}
+          AND r.deleted = 0
+          AND r.status = 1
+        ORDER BY r.parent_id, r.sort
+    </select>
+
+    <!-- 查询角色拥有的资源列表 -->
+    <select id="selectResourcesByRoleId" resultType="com.amms.module.system.entity.SysResource">
+        SELECT r.*
+        FROM sys_resource r
+                 INNER JOIN sys_role_resource rr ON r.id = rr.resource_id
+        WHERE rr.role_id = #{roleId}
+          AND r.deleted = 0
+          AND r.status = 1
+        ORDER BY r.parent_id, r.sort
+    </select>
+
+</mapper>
