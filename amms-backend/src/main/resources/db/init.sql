@@ -269,7 +269,7 @@ INSERT IGNORE INTO sys_resource (id, parent_id, name, code, type, path, componen
 (8,  0, '系统管理', 'menu:system',               'MENU', '',                    '',                         'Setting',     80, 1, '仅ADMIN',     NOW(), NOW(), 0),
 (9,  0, '字典管理', 'menu:system:dicts',         'MENU', '/system/dicts',       'system/dict/index',        'Collection',  90, 1, 'ADMIN/农机管理员', NOW(), NOW(), 0),
 -- 预约管理子菜单
-(10, 3, '预约列表', 'menu:reservation:list',     'MENU', '/reservation',        'reservation/index',        '',            10, 1, '所有角色可见', NOW(), NOW(), 0),
+(10, 3, '预约列表', 'menu:reservation:list',     'MENU', '/reservation',        'reservation/index',        'Calendar',            10, 1, '所有角色可见', NOW(), NOW(), 0),
 (11, 3, '调度看板', 'menu:reservation:board',    'MENU', '/reservation/board',  'reservation/board',        'DataBoard',   20, 1, 'ADMIN/调度员', NOW(), NOW(), 0),
 -- 维护管理子菜单
 (12, 5, '维护预警', 'menu:maintenance:alerts',   'MENU', '/maintenance/alerts', 'maintenance/alerts',       'Warning',     10, 1, 'ADMIN/农机管理员/机手', NOW(), NOW(), 0),
