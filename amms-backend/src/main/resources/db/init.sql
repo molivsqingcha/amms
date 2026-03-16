@@ -21,8 +21,12 @@ CREATE TABLE IF NOT EXISTS sys_role (
     id          BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     role_code   VARCHAR(50)  NOT NULL UNIQUE COMMENT '角色编码',
     role_name   VARCHAR(50)  NOT NULL COMMENT '角色名称',
+    status      TINYINT      DEFAULT 1 COMMENT '状态:1-启用 0-禁用',
+    is_system   TINYINT      DEFAULT 0 COMMENT '是否为系统内置角色:1-是 0-否',
     remark      VARCHAR(200) COMMENT '备注',
-    create_time DATETIME     COMMENT '创建时间'
+    create_time DATETIME     COMMENT '创建时间',
+    update_time DATETIME     COMMENT '更新时间',
+    deleted     TINYINT      DEFAULT 0 COMMENT '逻辑删除'
 ) COMMENT='系统角色表';
 
 -- 用户角色关联表
@@ -45,6 +49,37 @@ CREATE TABLE IF NOT EXISTS sys_message (
     create_time DATETIME     COMMENT '创建时间',
     KEY idx_receiver_id (receiver_id)
 ) COMMENT='系统消息表';
+
+-- 系统资源表（菜单、按钮、API）
+CREATE TABLE IF NOT EXISTS sys_resource (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    parent_id   BIGINT       DEFAULT 0 COMMENT '父级ID',
+    name        VARCHAR(50)  NOT NULL COMMENT '资源名称',
+    code        VARCHAR(100) NOT NULL UNIQUE COMMENT '资源编码（唯一标识）',
+    type        VARCHAR(20)  NOT NULL COMMENT '类型:MENU/BUTTON/API',
+    path        VARCHAR(200) COMMENT '路由路径（前端）',
+    component   VARCHAR(200) COMMENT '组件路径（前端）',
+    icon        VARCHAR(50)  COMMENT '图标',
+    sort        INT          DEFAULT 0 COMMENT '排序',
+    status      TINYINT      DEFAULT 1 COMMENT '状态:1-启用 0-禁用',
+    remark      VARCHAR(200) COMMENT '备注',
+    create_time DATETIME     COMMENT '创建时间',
+    update_time DATETIME     COMMENT '更新时间',
+    deleted     TINYINT      DEFAULT 0 COMMENT '逻辑删除',
+    KEY idx_parent_id (parent_id),
+    KEY idx_type_status (type, status)
+) COMMENT='系统资源表';
+
+-- 角色资源关联表
+CREATE TABLE IF NOT EXISTS sys_role_resource (
+    id          BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
+    role_id     BIGINT NOT NULL COMMENT '角色ID',
+    resource_id BIGINT NOT NULL COMMENT '资源ID',
+    create_time DATETIME COMMENT '创建时间',
+    UNIQUE KEY uk_role_resource (role_id, resource_id),
+    KEY idx_role_id (role_id),
+    KEY idx_resource_id (resource_id)
+) COMMENT='角色资源关联表';
 
 -- 系统字典表
 CREATE TABLE IF NOT EXISTS amms_dict_item (
@@ -191,12 +226,12 @@ CREATE TABLE IF NOT EXISTS amms_parts_log (
 ) COMMENT='配件操作日志表';
 
 -- 初始化角色数据（5角色体系）
-INSERT IGNORE INTO sys_role (role_code, role_name, remark, create_time) VALUES
-('ADMIN',         '系统管理员', '用户/角色管理、全局配置、日志查看', NOW()),
-('ASSET_MANAGER', '农机管理员', '农机档案维护、状态更新、报废管理、维护计划、维修记录、配件库存', NOW()),
-('DISPATCHER',    '调度员',     '预约受理、智能排程、调度看板、作业状态跟踪、通知发送', NOW()),
-('OPERATOR',      '机手/操作员','查看任务/预约信息、填报作业记录、自己相关农机查询', NOW()),
-('VIEWER',        '访客/只读',  '只读查询、报表浏览', NOW());
+INSERT IGNORE INTO sys_role (role_code, role_name, remark, status, is_system, create_time, update_time, deleted) VALUES
+('ADMIN',         '系统管理员', '用户/角色管理、全局配置、日志查看', 1, 1, NOW(), NOW(), 0),
+('ASSET_MANAGER', '农机管理员', '农机档案维护、状态更新、报废管理、维护计划、维修记录、配件库存', 1, 1, NOW(), NOW(), 0),
+('DISPATCHER',    '调度员',     '预约受理、智能排程、调度看板、作业状态跟踪、通知发送', 1, 1, NOW(), NOW(), 0),
+('OPERATOR',      '机手/操作员','查看任务/预约信息、填报作业记录、自己相关农机查询', 1, 1, NOW(), NOW(), 0),
+('VIEWER',        '访客/只读',  '只读查询、报表浏览', 1, 1, NOW(), NOW(), 0);
 
 -- 初始化演示账户（统一密码：admin123，BCrypt加密）
 INSERT IGNORE INTO sys_user (username, password, real_name, phone, status, create_time, update_time, deleted) VALUES
@@ -217,3 +252,96 @@ INSERT IGNORE INTO sys_user_role (user_id, role_id)
 SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'operator01'   AND r.role_code = 'OPERATOR';
 INSERT IGNORE INTO sys_user_role (user_id, role_id)
 SELECT u.id, r.id FROM sys_user u, sys_role r WHERE u.username = 'viewer01'     AND r.role_code = 'VIEWER';
+
+-- ============================================================
+-- 初始化菜单资源数据
+-- 一级菜单 parent_id=0；子菜单 parent_id 引用父级
+-- ============================================================
+INSERT IGNORE INTO sys_resource (id, parent_id, name, code, type, path, component, icon, sort, status, remark, create_time, update_time, deleted) VALUES
+-- 一级菜单
+(1,  0, '首页概览', 'menu:dashboard',           'MENU', '/dashboard',          'dashboard/index',          'House',       10, 1, '所有角色可见', NOW(), NOW(), 0),
+(2,  0, '农机管理', 'menu:machine',              'MENU', '/machine',            'machine/index',            'SetUp',       20, 1, '所有角色可见', NOW(), NOW(), 0),
+(3,  0, '预约管理', 'menu:reservation',          'MENU', '',                    '',                         'Calendar',    30, 1, '子菜单容器',   NOW(), NOW(), 0),
+(4,  0, '作业记录', 'menu:work-record',          'MENU', '/work-record',        'workRecord/index',         'Document',    40, 1, '所有角色可见', NOW(), NOW(), 0),
+(5,  0, '维护管理', 'menu:maintenance',          'MENU', '',                    '',                         'Tools',       50, 1, '子菜单容器',   NOW(), NOW(), 0),
+(6,  0, '配件库存', 'menu:parts',                'MENU', '/parts',              'parts/index',              'Box',         60, 1, 'ADMIN/农机管理员', NOW(), NOW(), 0),
+(7,  0, '消息中心', 'menu:message',              'MENU', '/message',            'message/index',            'Message',     70, 1, '所有角色可见', NOW(), NOW(), 0),
+(8,  0, '系统管理', 'menu:system',               'MENU', '',                    '',                         'Setting',     80, 1, '仅ADMIN',     NOW(), NOW(), 0),
+(9,  0, '字典管理', 'menu:system:dicts',         'MENU', '/system/dicts',       'system/dict/index',        'Collection',  90, 1, 'ADMIN/农机管理员', NOW(), NOW(), 0),
+-- 预约管理子菜单
+(10, 3, '预约列表', 'menu:reservation:list',     'MENU', '/reservation',        'reservation/index',        '',            10, 1, '所有角色可见', NOW(), NOW(), 0),
+(11, 3, '调度看板', 'menu:reservation:board',    'MENU', '/reservation/board',  'reservation/board',        'DataBoard',   20, 1, 'ADMIN/调度员', NOW(), NOW(), 0),
+-- 维护管理子菜单
+(12, 5, '维护预警', 'menu:maintenance:alerts',   'MENU', '/maintenance/alerts', 'maintenance/alerts',       'Warning',     10, 1, 'ADMIN/农机管理员/机手', NOW(), NOW(), 0),
+(13, 5, '维修记录', 'menu:maintenance:repairs',  'MENU', '/maintenance/repairs','maintenance/repairs',      'Tools',       20, 1, 'ADMIN/农机管理员', NOW(), NOW(), 0),
+-- 系统管理子菜单
+(14, 8, '用户管理', 'menu:system:users',         'MENU', '/system/users',       'system/user/index',        'User',        10, 1, '仅ADMIN',     NOW(), NOW(), 0),
+(15, 8, '角色管理', 'menu:system:roles',         'MENU', '/system/roles',       'system/role/index',        'Avatar',      20, 1, '仅ADMIN',     NOW(), NOW(), 0),
+(16, 8, '资源管理', 'menu:system:resources',     'MENU', '/system/resources',   'system/resource/index',    'Menu',        30, 1, '仅ADMIN',     NOW(), NOW(), 0);
+
+-- ============================================================
+-- 初始化各角色的资源授权
+-- ADMIN          : 全部菜单
+-- ASSET_MANAGER  : 首页/农机/预约列表/作业记录/维护全部/配件/消息/字典
+-- DISPATCHER     : 首页/农机/预约列表/调度看板/作业记录/消息
+-- OPERATOR       : 首页/农机/预约列表/作业记录/维护预警/消息
+-- VIEWER         : 首页/农机/预约列表/作业记录/消息
+-- ============================================================
+
+-- ADMIN：绑定全部资源
+INSERT IGNORE INTO sys_role_resource (role_id, resource_id, create_time)
+SELECT r.id, res.id, NOW()
+FROM sys_role r, sys_resource res
+WHERE r.role_code = 'ADMIN' AND res.deleted = 0;
+
+-- ASSET_MANAGER：1,2,3,4,5,6,7,9,10,12,13
+INSERT IGNORE INTO sys_role_resource (role_id, resource_id, create_time)
+SELECT r.id, res.id, NOW()
+FROM sys_role r, sys_resource res
+WHERE r.role_code = 'ASSET_MANAGER'
+  AND res.deleted = 0
+  AND res.code IN (
+    'menu:dashboard', 'menu:machine',
+    'menu:reservation', 'menu:reservation:list',
+    'menu:work-record',
+    'menu:maintenance', 'menu:maintenance:alerts', 'menu:maintenance:repairs',
+    'menu:parts', 'menu:message', 'menu:system:dicts'
+  );
+
+-- DISPATCHER：1,2,3,4,7,10,11
+INSERT IGNORE INTO sys_role_resource (role_id, resource_id, create_time)
+SELECT r.id, res.id, NOW()
+FROM sys_role r, sys_resource res
+WHERE r.role_code = 'DISPATCHER'
+  AND res.deleted = 0
+  AND res.code IN (
+    'menu:dashboard', 'menu:machine',
+    'menu:reservation', 'menu:reservation:list', 'menu:reservation:board',
+    'menu:work-record', 'menu:message'
+  );
+
+-- OPERATOR：1,2,3,4,5,7,10,12
+INSERT IGNORE INTO sys_role_resource (role_id, resource_id, create_time)
+SELECT r.id, res.id, NOW()
+FROM sys_role r, sys_resource res
+WHERE r.role_code = 'OPERATOR'
+  AND res.deleted = 0
+  AND res.code IN (
+    'menu:dashboard', 'menu:machine',
+    'menu:reservation', 'menu:reservation:list',
+    'menu:work-record',
+    'menu:maintenance', 'menu:maintenance:alerts',
+    'menu:message'
+  );
+
+-- VIEWER：1,2,3,4,7,10
+INSERT IGNORE INTO sys_role_resource (role_id, resource_id, create_time)
+SELECT r.id, res.id, NOW()
+FROM sys_role r, sys_resource res
+WHERE r.role_code = 'VIEWER'
+  AND res.deleted = 0
+  AND res.code IN (
+    'menu:dashboard', 'menu:machine',
+    'menu:reservation', 'menu:reservation:list',
+    'menu:work-record', 'menu:message'
+  );

@@ -14,89 +14,37 @@
         active-text-color="#409EFF"
         class="side-menu"
       >
-        <!-- 所有角色可见 -->
-        <el-menu-item index="/dashboard">
-          <el-icon><House /></el-icon>
-          <span>首页概览</span>
-        </el-menu-item>
+        <template v-for="menu in userStore.menus" :key="menu.id">
+          <!-- 有子菜单 -->
+          <el-sub-menu
+            v-if="menu.children && menu.children.length > 0"
+            :index="`sub-${menu.id}`"
+          >
+            <template #title>
+              <el-icon v-if="menu.icon"><component :is="Icons[menu.icon]" /></el-icon>
+              <span>{{ menu.name }}</span>
+            </template>
+            <el-menu-item
+              v-for="child in menu.children"
+              :key="child.id"
+              :index="child.path"
+            >
+              <el-icon v-if="child.icon"><component :is="Icons[child.icon]" /></el-icon>
+              <span>{{ child.name }}</span>
+            </el-menu-item>
+          </el-sub-menu>
 
-        <!-- 农机管理：所有角色均可查看（写操作由后端控制） -->
-        <el-menu-item index="/machine">
-          <el-icon><SetUp /></el-icon>
-          <span>农机管理</span>
-        </el-menu-item>
-
-        <!-- 预约管理：所有角色可见预约列表；调度看板仅调度员+管理员 -->
-        <el-sub-menu index="reservation">
-          <template #title>
-            <el-icon><Calendar /></el-icon>
-            <span>预约管理</span>
-          </template>
-          <el-menu-item index="/reservation">预约列表</el-menu-item>
-          <el-menu-item
-            v-if="userStore.hasRole('ADMIN', 'DISPATCHER')"
-            index="/reservation/board"
-          >调度看板</el-menu-item>
-        </el-sub-menu>
-
-        <!-- 作业记录：所有角色 -->
-        <el-menu-item index="/work-record">
-          <el-icon><Document /></el-icon>
-          <span>作业记录</span>
-        </el-menu-item>
-
-        <!-- 维护管理：管理员、农机管理员、机手 -->
-        <el-sub-menu
-          v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER', 'OPERATOR')"
-          index="maintenance"
-        >
-          <template #title>
-            <el-icon><Tools /></el-icon>
-            <span>维护管理</span>
-          </template>
-          <el-menu-item index="/maintenance/alerts">维护预警</el-menu-item>
-          <el-menu-item
-            v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
-            index="/maintenance/repairs"
-          >维修记录</el-menu-item>
-        </el-sub-menu>
-
-        <!-- 配件库存：管理员、农机管理员 -->
-        <el-menu-item
-          v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
-          index="/parts"
-        >
-          <el-icon><Box /></el-icon>
-          <span>配件库存</span>
-        </el-menu-item>
-
-        <!-- 消息中心：所有角色 -->
-        <el-menu-item index="/message">
-          <el-icon><Message /></el-icon>
-          <span>消息中心</span>
-          <el-badge
-            v-if="unreadCount > 0"
-            :value="unreadCount"
-            class="menu-badge"
-          />
-        </el-menu-item>
-
-        <!-- 用户管理：仅系统管理员 -->
-        <el-menu-item
-          v-if="userStore.isAdmin"
-          index="/system/users"
-        >
-          <el-icon><User /></el-icon>
-          <span>用户管理</span>
-        </el-menu-item>
-
-        <el-menu-item
-          v-if="userStore.hasRole('ADMIN', 'ASSET_MANAGER')"
-          index="/system/dicts"
-        >
-          <el-icon><Collection /></el-icon>
-          <span>字典管理</span>
-        </el-menu-item>
+          <!-- 叶子菜单 -->
+          <el-menu-item v-else :index="menu.path">
+            <el-icon v-if="menu.icon"><component :is="Icons[menu.icon]" /></el-icon>
+            <span>{{ menu.name }}</span>
+            <el-badge
+              v-if="menu.path === '/message' && unreadCount > 0"
+              :value="unreadCount"
+              class="menu-badge"
+            />
+          </el-menu-item>
+        </template>
       </el-menu>
     </el-aside>
 
@@ -169,10 +117,8 @@ import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { uploadAvatar } from '@/api/auth'
 import { ElMessageBox, ElMessage } from 'element-plus'
-import {
-  Bell, UserFilled, ArrowDown, SwitchButton,
-  House, SetUp, Calendar, Document, Tools, Box, Message, User, Collection
-} from '@element-plus/icons-vue'
+import * as Icons from '@element-plus/icons-vue'
+import { Bell, UserFilled, ArrowDown, SwitchButton } from '@element-plus/icons-vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -215,6 +161,10 @@ function handleCommand(command) {
 }
 
 onMounted(() => {
+  // 页面刷新时若 menus 为空则重新拉取
+  if (userStore.menus.length === 0) {
+    userStore.fetchMenus()
+  }
   userStore.refreshUnreadCount()
   unreadTimer = setInterval(() => userStore.refreshUnreadCount(), 60000)
 })

@@ -7,7 +7,9 @@
       "Bash(ls /c/fy/amms/*.md 2>/dev/null)",
       "Bash(cd /c/fy/amms/amms-backend && mvn -q compile exec:java -Dexec.mainClass=\"com.amms.utils.GenHash\" 2>&1 | grep -E \"^HASH=|^VERIFY=|ERROR|error\")",
       "Bash(python3:*)",
-      "Bash(node:*)"
+      "Bash(node:*)",
+      "Bash(find:*)",
+      "Bash(cd amms-backend:*)"
     ]
   }
 }
