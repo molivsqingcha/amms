@@ -80,4 +80,10 @@ public class ReservationController {
         List<Reservation> result = reservationService.getBoard(date);
         return R.ok(result);
     }
+
+    @SaCheckRole(value = {"ADMIN", "DISPATCHER", "OPERATOR"}, mode = SaMode.OR)
+    @GetMapping("/eligible-for-work")
+    public R<List<Reservation>> getApprovedForWork() {
+        return R.ok(reservationService.getApprovedForWork());
+    }
 }

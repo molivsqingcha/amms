@@ -60,10 +60,8 @@ public class PartsServiceImpl implements PartsService {
         if (parts == null) {
             throw new BizException("配件不存在");
         }
-        Parts update = new Parts();
-        update.setId(id);
-        update.setDeleted(1);
-        partsMapper.updateById(update);
+        // 使用 deleteById 方法进行逻辑删除
+        partsMapper.deleteById(id);
     }
 
     @Override

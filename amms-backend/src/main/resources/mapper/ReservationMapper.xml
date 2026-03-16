@@ -12,4 +12,18 @@
           AND (#{excludeId} IS NULL OR id != #{excludeId})
     </select>
 
+    <select id="selectApprovedForWork" resultType="com.amms.module.reservation.entity.Reservation">
+        SELECT r.*
+        FROM amms_reservation r
+        INNER JOIN amms_machine m ON m.id = r.machine_id AND m.deleted = 0
+        LEFT JOIN amms_work_record w ON w.reservation_id = r.id
+        WHERE r.deleted = 0
+          AND r.status = 'APPROVED'
+          AND w.id IS NULL
+        <if test="operatorId != null">
+            AND m.operator_id = #{operatorId}
+        </if>
+        ORDER BY r.start_time ASC, r.id DESC
+    </select>
+
 </mapper>

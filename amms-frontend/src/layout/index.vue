@@ -156,7 +156,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import { uploadAvatar } from '@/api/auth'
@@ -170,6 +170,7 @@ const route = useRoute()
 const router = useRouter()
 const userStore = useUserStore()
 const unreadCount = computed(() => userStore.unreadCount)
+let unreadTimer = null
 
 const activeMenu = computed(() => route.path)
 const currentTitle = computed(() => route.meta?.title || '')
@@ -185,11 +186,19 @@ async function handleAvatarUpload({ file }) {
   }
 }
 
+function clearUnreadTimer() {
+  if (unreadTimer) {
+    clearInterval(unreadTimer)
+    unreadTimer = null
+  }
+}
+
 function handleCommand(command) {
   if (command === 'logout') {
     ElMessageBox.confirm('确定要退出登录吗？', '提示', {
       type: 'warning'
     }).then(() => {
+      clearUnreadTimer()
       userStore.logout()
       router.push('/login')
       ElMessage.success('已退出登录')
@@ -199,8 +208,11 @@ function handleCommand(command) {
 
 onMounted(() => {
   userStore.refreshUnreadCount()
-  // 每分钟刷新一次未读数
-  setInterval(() => userStore.refreshUnreadCount(), 60000)
+  unreadTimer = setInterval(() => userStore.refreshUnreadCount(), 60000)
+})
+
+onUnmounted(() => {
+  clearUnreadTimer()
 })
 </script>
 

@@ -5,6 +5,10 @@ import com.amms.module.machine.entity.Machine;
 import com.amms.module.machine.mapper.MachineMapper;
 import com.amms.module.maintenance.entity.MaintenanceAlert;
 import com.amms.module.maintenance.mapper.MaintenanceAlertMapper;
+import com.amms.module.reservation.entity.Reservation;
+import com.amms.module.reservation.enums.ReservationStateMachine;
+import com.amms.module.reservation.enums.ReservationStatus;
+import com.amms.module.reservation.mapper.ReservationMapper;
 import com.amms.module.workrecord.entity.WorkRecord;
 import com.amms.module.workrecord.mapper.WorkRecordMapper;
 import com.amms.module.workrecord.service.WorkRecordService;
@@ -18,6 +22,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.util.HashMap;
@@ -33,49 +39,86 @@ public class WorkRecordServiceImpl implements WorkRecordService {
     private final WorkRecordMapper workRecordMapper;
     private final MachineMapper machineMapper;
     private final MaintenanceAlertMapper maintenanceAlertMapper;
+    private final ReservationMapper reservationMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
     public void create(WorkRecord workRecord) {
-        // 1. 验证农机存在
-        Machine machine = machineMapper.selectById(workRecord.getMachineId());
-        if (machine == null) {
-            throw new BizException("农机不存在");
+        if (workRecord.getReservationId() == null) {
+            throw new BizException("Reservation ID is required");
         }
 
-        // 2. 计算工作时长（如果未传入则根据开始/结束时间计算）
+        Reservation reservation = reservationMapper.selectById(workRecord.getReservationId());
+        if (reservation == null) {
+            throw new BizException("Reservation does not exist");
+        }
+        ReservationStatus currentStatus = ReservationStateMachine.parse(reservation.getStatus());
+        if (!ReservationStateMachine.canTransition(currentStatus, ReservationStatus.WORKING)) {
+            throw new BizException("Only approved reservations can create work records");
+        }
+
+        Long existingRecordCount = workRecordMapper.selectCount(
+                new LambdaQueryWrapper<WorkRecord>()
+                        .eq(WorkRecord::getReservationId, reservation.getId())
+        );
+        if (existingRecordCount > 0) {
+            throw new BizException("A work record already exists for this reservation");
+        }
+
+        Machine machine = machineMapper.selectById(reservation.getMachineId());
+        if (machine == null) {
+            throw new BizException("Machine does not exist");
+        }
+
+        Long currentUserId = SecurityUtil.getCurrentUserId();
+        if (SecurityUtil.isOperator()) {
+            if (currentUserId == null) {
+                throw new BizException("Current user is not available");
+            }
+            if (machine.getOperatorId() == null || !currentUserId.equals(machine.getOperatorId())) {
+                throw new BizException("Operators can only submit records for assigned machines");
+            }
+        }
+
+        if (workRecord.getActualStart() != null
+                && workRecord.getActualEnd() != null
+                && !workRecord.getActualEnd().isAfter(workRecord.getActualStart())) {
+            throw new BizException("Actual end time must be after actual start time");
+        }
+
+        workRecord.setMachineId(reservation.getMachineId());
+        workRecord.setFarmerId(reservation.getFarmerId());
+        if (workRecord.getOperatorId() == null) {
+            workRecord.setOperatorId(currentUserId);
+        }
+
         if (workRecord.getWorkHours() == null
                 && workRecord.getActualStart() != null
                 && workRecord.getActualEnd() != null) {
-            long minutes = java.time.Duration.between(
-                    workRecord.getActualStart(), workRecord.getActualEnd()).toMinutes();
-            workRecord.setWorkHours(new BigDecimal(minutes).divide(new BigDecimal(60), 2, java.math.RoundingMode.HALF_UP));
-        }
-
-        // 3. 设置操作员ID
-        if (workRecord.getOperatorId() == null) {
-            workRecord.setOperatorId(SecurityUtil.getCurrentUserId());
+            long minutes = Duration.between(workRecord.getActualStart(), workRecord.getActualEnd()).toMinutes();
+            workRecord.setWorkHours(new BigDecimal(minutes).divide(new BigDecimal(60), 2, RoundingMode.HALF_UP));
         }
 
         workRecordMapper.insert(workRecord);
 
-        // 4. 更新农机累计作业时长
         BigDecimal addHours = workRecord.getWorkHours() != null ? workRecord.getWorkHours() : BigDecimal.ZERO;
-        BigDecimal newTotalHours = (machine.getTotalHours() != null ? machine.getTotalHours() : BigDecimal.ZERO)
-                .add(addHours);
+        BigDecimal oldHours = machine.getTotalHours() != null ? machine.getTotalHours() : BigDecimal.ZERO;
+        BigDecimal newTotalHours = oldHours.add(addHours);
 
         Machine machineUpdate = new Machine();
         machineUpdate.setId(machine.getId());
         machineUpdate.setTotalHours(newTotalHours);
+        machineUpdate.setStatus("WORKING");
         machineMapper.updateById(machineUpdate);
 
-        // 5. 检查是否超过维护阈值，若超过则自动生成维护预警
+        Reservation reservationUpdate = new Reservation();
+        reservationUpdate.setId(reservation.getId());
+        reservationUpdate.setStatus(ReservationStatus.WORKING.code());
+        reservationMapper.updateById(reservationUpdate);
+
         int threshold = machine.getMaintainThreshold() != null ? machine.getMaintainThreshold() : 200;
-        BigDecimal thresholdBD = new BigDecimal(threshold);
-        // 检查是否刚刚越过阈值（之前未超，现在超了）
-        BigDecimal oldHours = machine.getTotalHours() != null ? machine.getTotalHours() : BigDecimal.ZERO;
-        if (oldHours.compareTo(thresholdBD) < 0 && newTotalHours.compareTo(thresholdBD) >= 0) {
-            // 检查是否已有待处理的预警
+        BigDecimal thresholdHours = new BigDecimal(threshold);
+        if (newTotalHours.compareTo(thresholdHours) >= 0) {
             Long existingAlert = maintenanceAlertMapper.selectCount(
                     new LambdaQueryWrapper<MaintenanceAlert>()
                             .eq(MaintenanceAlert::getMachineId, machine.getId())
@@ -87,9 +130,10 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                 alert.setAlertType("HOUR_THRESHOLD");
                 alert.setTriggerHours(newTotalHours);
                 alert.setStatus("PENDING");
-                alert.setRemark("累计作业时长超过" + threshold + "小时，请及时维护");
+                alert.setRemark("Total work hours exceeded " + threshold + ", maintenance is required");
                 maintenanceAlertMapper.insert(alert);
-                log.info("农机[{}]累计时长{}超过阈值{}，已生成维护预警", machine.getMachineName(), newTotalHours, threshold);
+                log.info("Machine [{}] total hours {} exceeded threshold {}, maintenance alert created",
+                        machine.getMachineName(), newTotalHours, threshold);
             }
         }
     }
@@ -101,10 +145,12 @@ public class WorkRecordServiceImpl implements WorkRecordService {
                 .eq(machineId != null, WorkRecord::getMachineId, machineId)
                 .orderByDesc(WorkRecord::getCreateTime);
         IPage<WorkRecord> result = workRecordMapper.selectPage(pageObj, wrapper);
-        result.getRecords().forEach(r -> {
-            if (r.getMachineId() != null) {
-                Machine m = machineMapper.selectById(r.getMachineId());
-                if (m != null) r.setMachineName(m.getMachineName());
+        result.getRecords().forEach(record -> {
+            if (record.getMachineId() != null) {
+                Machine machine = machineMapper.selectById(record.getMachineId());
+                if (machine != null) {
+                    record.setMachineName(machine.getMachineName());
+                }
             }
         });
         return result;
@@ -114,18 +160,18 @@ public class WorkRecordServiceImpl implements WorkRecordService {
     public Map<String, Object> getStatistics() {
         Map<String, Object> result = new HashMap<>();
 
-        // 各农机累计时长
         List<WorkRecord> allRecords = workRecordMapper.selectList(null);
         Map<Long, BigDecimal> machineHours = allRecords.stream()
                 .collect(Collectors.groupingBy(
                         WorkRecord::getMachineId,
-                        Collectors.reducing(BigDecimal.ZERO,
-                                r -> r.getWorkHours() != null ? r.getWorkHours() : BigDecimal.ZERO,
-                                BigDecimal::add)
+                        Collectors.reducing(
+                                BigDecimal.ZERO,
+                                record -> record.getWorkHours() != null ? record.getWorkHours() : BigDecimal.ZERO,
+                                BigDecimal::add
+                        )
                 ));
         result.put("machineHours", machineHours);
 
-        // 本月作业次数
         YearMonth currentMonth = YearMonth.now();
         LocalDateTime startOfMonth = currentMonth.atDay(1).atStartOfDay();
         LocalDateTime endOfMonth = currentMonth.atEndOfMonth().atTime(23, 59, 59);
@@ -135,7 +181,6 @@ public class WorkRecordServiceImpl implements WorkRecordService {
         );
         result.put("monthCount", monthRecords.size());
 
-        // 近7天每天作业趋势（按天统计次数）
         LocalDateTime sevenDaysAgo = LocalDateTime.now().minusDays(7);
         List<WorkRecord> recentRecords = workRecordMapper.selectList(
                 new LambdaQueryWrapper<WorkRecord>()
@@ -144,7 +189,7 @@ public class WorkRecordServiceImpl implements WorkRecordService {
         );
         Map<String, Long> dailyCount = recentRecords.stream()
                 .collect(Collectors.groupingBy(
-                        r -> r.getCreateTime().toLocalDate().toString(),
+                        record -> record.getCreateTime().toLocalDate().toString(),
                         Collectors.counting()
                 ));
         result.put("dailyCount", dailyCount);
