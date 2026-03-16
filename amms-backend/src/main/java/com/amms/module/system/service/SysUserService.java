@@ -25,6 +25,12 @@ public interface SysUserService {
     SysUser getUserInfo(Long id);
 
     List<SysRole> getRoleList();
+    /**
+     * Returns active users with OPERATOR role.
+     *
+     * @return operator users
+     */
+    List<SysUser> getOperators();
 
     String updateAvatar(Long userId, MultipartFile file);
 
