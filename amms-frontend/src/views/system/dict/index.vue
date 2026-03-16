@@ -104,7 +104,8 @@ import { createDictItem, deleteDictItem, getDictPage, updateDictItem } from '@/a
 
 const dictTypeOptions = [
   { label: '农机类型', value: 'MACHINE_TYPE' },
-  { label: '作业类型', value: 'WORK_TYPE' }
+  { label: '作业类型', value: 'WORK_TYPE' },
+  { label: '配件单位', value: 'PARTS_UNIT' }
 ]
 
 const loading = ref(false)

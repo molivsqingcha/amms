@@ -49,7 +49,7 @@ CREATE TABLE IF NOT EXISTS sys_message (
 -- 系统字典表
 CREATE TABLE IF NOT EXISTS amms_dict_item (
     id          BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
-    dict_type   VARCHAR(50)   NOT NULL COMMENT '字典类型:MACHINE_TYPE/WORK_TYPE',
+    dict_type   VARCHAR(50)   NOT NULL COMMENT '字典类型:MACHINE_TYPE/WORK_TYPE/PARTS_UNIT',
     item_value  VARCHAR(100)  NOT NULL COMMENT '字典值',
     sort        INT           NOT NULL DEFAULT 0 COMMENT '排序值',
     status      TINYINT       NOT NULL DEFAULT 1 COMMENT '状态:1-启用 0-停用',
@@ -61,7 +61,7 @@ CREATE TABLE IF NOT EXISTS amms_dict_item (
     KEY idx_dict_type_status (dict_type, status)
 ) COMMENT='系统字典项表';
 
--- 初始化字典项（农机类型、作业类型）
+-- 初始化字典项（农机类型、作业类型、配件单位）
 INSERT IGNORE INTO amms_dict_item (dict_type, item_value, sort, status, remark, create_time, update_time, deleted) VALUES
 ('MACHINE_TYPE', '拖拉机', 10, 1, '', NOW(), NOW(), 0),
 ('MACHINE_TYPE', '收割机', 20, 1, '', NOW(), NOW(), 0),
@@ -73,7 +73,12 @@ INSERT IGNORE INTO amms_dict_item (dict_type, item_value, sort, status, remark, 
 ('WORK_TYPE',    '插秧',   30, 1, '', NOW(), NOW(), 0),
 ('WORK_TYPE',    '收割',   40, 1, '', NOW(), NOW(), 0),
 ('WORK_TYPE',    '植保',   50, 1, '', NOW(), NOW(), 0),
-('WORK_TYPE',    '其他',   60, 1, '', NOW(), NOW(), 0);
+('WORK_TYPE',    '其他',   60, 1, '', NOW(), NOW(), 0),
+('PARTS_UNIT',   '个',     10, 1, '', NOW(), NOW(), 0),
+('PARTS_UNIT',   '套',     20, 1, '', NOW(), NOW(), 0),
+('PARTS_UNIT',   '件',     30, 1, '', NOW(), NOW(), 0),
+('PARTS_UNIT',   '箱',     40, 1, '', NOW(), NOW(), 0),
+('PARTS_UNIT',   '升',     50, 1, '', NOW(), NOW(), 0);
 -- 农机表
 CREATE TABLE IF NOT EXISTS amms_machine (
     id                 BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',

@@ -62,11 +62,7 @@
         </el-form-item>
         <el-form-item label="单位">
           <el-select v-model="form.unit" placeholder="请选择" style="width:100%">
-            <el-option label="个" value="个" />
-            <el-option label="套" value="套" />
-            <el-option label="件" value="件" />
-            <el-option label="箱" value="箱" />
-            <el-option label="升" value="升" />
+            <el-option v-for="item in unitOptions" :key="item.itemValue" :label="item.itemValue" :value="item.itemValue" />
           </el-select>
         </el-form-item>
         <el-form-item label="单价(元)">
@@ -111,11 +107,13 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue'
+import { ref, reactive, onMounted } from 'vue'
 import { ElMessage } from 'element-plus'
 import { Search, Plus } from '@element-plus/icons-vue'
 import { getPartsPage, createParts, updateParts, deleteParts, stockIn, stockOut } from '@/api/parts'
+import { getDictOptions } from '@/api/dict'
 
+const unitOptions = ref([])
 const loading = ref(false)
 const submitLoading = ref(false)
 const tableData = ref([])
@@ -211,6 +209,12 @@ async function confirmStock() {
   } finally { submitLoading.value = false }
 }
 
+async function loadUnitOptions() {
+  const res = await getDictOptions('PARTS_UNIT')
+  unitOptions.value = res.data || []
+}
+
+onMounted(loadUnitOptions)
 loadData()
 </script>
 
