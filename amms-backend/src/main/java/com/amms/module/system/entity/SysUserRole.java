@@ -13,4 +13,7 @@ public class SysUserRole {
     private Long userId;
 
     private Long roleId;
+
+    @TableLogic
+    private Integer deleted;
 }

@@ -36,6 +36,9 @@ public class WorkRecord {
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
+    @TableLogic
+    private Integer deleted;
+
     @TableField(exist = false)
     private String machineName;
 }

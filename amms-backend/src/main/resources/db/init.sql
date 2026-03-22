@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS sys_user_role (
     id      BIGINT AUTO_INCREMENT PRIMARY KEY COMMENT '主键',
     user_id BIGINT NOT NULL COMMENT '用户ID',
     role_id BIGINT NOT NULL COMMENT '角色ID',
+    deleted TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     KEY idx_user_id (user_id)
 ) COMMENT='用户角色关联表';
 
@@ -47,6 +48,7 @@ CREATE TABLE IF NOT EXISTS sys_message (
     rel_type    VARCHAR(50)  COMMENT '关联类型',
     rel_id      BIGINT       COMMENT '关联ID',
     create_time DATETIME     COMMENT '创建时间',
+    deleted     TINYINT      NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     KEY idx_receiver_id (receiver_id)
 ) COMMENT='系统消息表';
 
@@ -76,6 +78,7 @@ CREATE TABLE IF NOT EXISTS sys_role_resource (
     role_id     BIGINT NOT NULL COMMENT '角色ID',
     resource_id BIGINT NOT NULL COMMENT '资源ID',
     create_time DATETIME COMMENT '创建时间',
+    deleted     TINYINT NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     UNIQUE KEY uk_role_resource (role_id, resource_id),
     KEY idx_role_id (role_id),
     KEY idx_resource_id (resource_id)
@@ -168,6 +171,7 @@ CREATE TABLE IF NOT EXISTS amms_work_record (
     fuel_cost      DECIMAL(10, 2) COMMENT '燃油费',
     remark         VARCHAR(500)   COMMENT '备注',
     create_time    DATETIME       COMMENT '创建时间',
+    deleted        TINYINT        NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     KEY idx_machine_id (machine_id)
 ) COMMENT='作业记录表';
 
@@ -181,6 +185,7 @@ CREATE TABLE IF NOT EXISTS amms_maintenance_alert (
     handle_time   DATETIME       COMMENT '处理时间',
     remark        VARCHAR(500)   COMMENT '备注',
     create_time   DATETIME       COMMENT '创建时间',
+    deleted       TINYINT        NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     KEY idx_machine_id (machine_id)
 ) COMMENT='维护预警表';
 
@@ -195,6 +200,7 @@ CREATE TABLE IF NOT EXISTS amms_repair_record (
     repairer       VARCHAR(50)    COMMENT '维修人员',
     remark         VARCHAR(500)   COMMENT '备注',
     create_time    DATETIME       COMMENT '创建时间',
+    deleted        TINYINT        NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     KEY idx_machine_id (machine_id)
 ) COMMENT='维修记录表';
 
@@ -222,6 +228,7 @@ CREATE TABLE IF NOT EXISTS amms_parts_log (
     operator_id BIGINT      COMMENT '操作员ID',
     remark      VARCHAR(500) COMMENT '备注',
     create_time DATETIME    COMMENT '创建时间',
+    deleted     TINYINT     NOT NULL DEFAULT 0 COMMENT '逻辑删除(0-正常,1-删除)',
     KEY idx_parts_id (parts_id)
 ) COMMENT='配件操作日志表';
 

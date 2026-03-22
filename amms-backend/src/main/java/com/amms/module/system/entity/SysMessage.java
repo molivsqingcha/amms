@@ -26,4 +26,7 @@ public class SysMessage {
 
     @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
+
+    @TableLogic
+    private Integer deleted;
 }
