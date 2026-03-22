@@ -26,8 +26,8 @@
     <select id="selectResourcesByUserId" resultType="com.amms.module.system.entity.SysResource">
         SELECT DISTINCT r.*
         FROM sys_resource r
-                 INNER JOIN sys_role_resource rr ON r.id = rr.resource_id
-                 INNER JOIN sys_user_role ur ON rr.role_id = ur.role_id
+                 INNER JOIN sys_role_resource rr ON r.id = rr.resource_id AND rr.deleted = 0
+                 INNER JOIN sys_user_role ur ON rr.role_id = ur.role_id AND ur.deleted = 0
         WHERE ur.user_id = #{userId}
           AND r.deleted = 0
           AND r.status = 1
