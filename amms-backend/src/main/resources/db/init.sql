@@ -227,11 +227,11 @@ CREATE TABLE IF NOT EXISTS amms_parts_log (
 
 -- 初始化角色数据（5角色体系）
 INSERT IGNORE INTO sys_role (role_code, role_name, remark, status, is_system, create_time, update_time, deleted) VALUES
-('ADMIN',         '系统管理员', '用户/角色管理、全局配置、日志查看', 1, 1, NOW(), NOW(), 0),
-('ASSET_MANAGER', '农机管理员', '农机档案维护、状态更新、报废管理、维护计划、维修记录、配件库存', 1, 1, NOW(), NOW(), 0),
-('DISPATCHER',    '调度员',     '预约受理、智能排程、调度看板、作业状态跟踪、通知发送', 1, 1, NOW(), NOW(), 0),
-('OPERATOR',      '机手/操作员','查看任务/预约信息、填报作业记录、自己相关农机查询', 1, 1, NOW(), NOW(), 0),
-('VIEWER',        '访客/只读',  '只读查询、报表浏览', 1, 1, NOW(), NOW(), 0);
+('ADMIN',         '系统管理员', '', 1, 1, NOW(), NOW(), 0),
+('ASSET_MANAGER', '农机管理员', '', 1, 1, NOW(), NOW(), 0),
+('DISPATCHER',    '调度员',     '', 1, 1, NOW(), NOW(), 0),
+('OPERATOR',      '机手/操作员','', 1, 1, NOW(), NOW(), 0),
+('VIEWER',        '访客/只读',  '', 1, 1, NOW(), NOW(), 0);
 
 -- 初始化演示账户（统一密码：admin123，BCrypt加密）
 INSERT IGNORE INTO sys_user (username, password, real_name, phone, status, create_time, update_time, deleted) VALUES
